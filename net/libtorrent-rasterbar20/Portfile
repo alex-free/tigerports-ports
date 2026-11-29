@@ -2,73 +2,82 @@
 
 PortSystem          1.0
 PortGroup           active_variants 1.1
+PortGroup           boost 1.0
+PortGroup           cmake 1.1
 PortGroup           conflicts_build 1.0
 PortGroup           github 1.0
-PortGroup           cmake 1.1
-PortGroup           boost 1.0
+PortGroup           legacysupport 1.1
 
-# Boost versions earlier than 1.81 has broken intrinsics includes.
+# O_CLOEXEC, openat
+legacysupport.newest_darwin_requires_legacy 10
+
+# Earlier Boost has broken intrinsics includes.
 # Fixed in: https://github.com/boostorg/multiprecision/commit/28b314828ddd06b3e2e3586758b398fc29ceeb89
 # See also: https://github.com/arvidn/libtorrent/issues/7042
-boost.version       1.81
+boost.version       1.90
 
 github.setup        arvidn libtorrent 2.0.16 v
+set base_name       ${github.project}-rasterbar
+set torrent_branch  20
+name                ${base_name}${torrent_branch}
 revision            0
-set base_name       libtorrent-rasterbar
-name                ${base_name}20
-dist_subdir         ${base_name}
 license             BSD
-categories          net devel
+categories          net p2p
 maintainers         {devans @dbevans} {i0ntempest @i0ntempest} openmaintainer
-homepage            https://libtorrent.org/
+homepage            https://libtorrent.org
 
-github.tarball_from releases
-distname            libtorrent-rasterbar-${version}
-
-description         Compatibility version 2.0 of the libtorrent BitTorrent library
-
+description         C++ bittorrent library (not the same as port libtorrent)
 long_description    A C++ bittorrent library designed to run on anything from embedded systems to large scale \
                     seed servers. It comes with python bindings and detailed documentation.
 
+distname            libtorrent-rasterbar-${version}
+dist_subdir         ${base_name}
 checksums           rmd160  7d18152c115fd865d101460d22fb914c18d66d34 \
                     sha256  8463b8d786141c3923dbf54ab34e5c3312af9913b591239cb0e30f66ead34b9b \
                     size    4797821
+github.tarball_from releases
 
 depends_lib-append  path:lib/libssl.dylib:openssl
 
 # Keep headers, CMake/pkg-config files and the unversioned dylib separate from 2.1.
-cmake.install_prefix ${prefix}/libexec/${name}
+cmake.install_prefix \
+                    ${prefix}/libexec/${name}
 
 # The private Python package leaves the normal libtorrent import available to 2.1.
 patchfiles          python-namespace.patch
 
-# Apple clang less than 900.0.39.2 fails to build
-# build using C++14 for binary compatibility with C++14 dependents
-compiler.cxx_standard \
-                    2014
-compiler.blacklist-append \
-                    *gcc-3.* *gcc-4.* {clang < 900.0.39.2}
+patchfiles-append   patch-python-use-the-right-compiler.diff
 
-# ensure that compiler is using C++14 mode
-configure.cxxflags-append \
-                    -std=c++14
+# TODO: review this.
+# It compiles fine on 10.6.8 ppc but fails on 10.6.8 x86_64 with the same gcc16.
+platform darwin 10 powerpc {
+    patchfiles-append \
+                    patch-config.diff
+}
+
+# https://github.com/arvidn/libtorrent/blob/1eb18faeae156d8dbbab42935c082f8b81f50989/CMakeLists.txt#L559
+compiler.cxx_standard       2014
+compiler.blacklist-append   {clang < 900.0.39.2}
+
+configure.cxxflags-append   -std=c++14
 
 configure.args-append \
                     -DBoost_LIBRARY_DIR_RELEASE=[boost::lib_dir] \
-                    -Dencryption=ON \
+                    -Dbuild_examples=OFF \
+                    -Dbuild_tests=OFF \
+                    -Dbuild_tools=OFF \
                     -DCMAKE_CXX_STANDARD=14 \
+                    -Dencryption=ON \
                     -Dlogging=OFF \
                     -Dpython-bindings=ON \
-                    -Dpython-install-system-dir=ON \
                     -Dpython-egg-info=OFF \
-                    -Dbuild_tests=OFF \
-                    -Dbuild_examples=OFF \
-                    -Dbuild_tools=OFF
+                    -Dpython-install-system-dir=ON
 
 cmake.build_type    Release
 
 universal_variant   no
 
+conflicts_build     ${name}
 
 variant python310 conflicts python311 python312 python313 python314 description {Build bindings for Python 3.10} {
         require_active_variants boost[boost::version_nodot] python310
@@ -114,6 +123,7 @@ variant error_logging description {Enable logging of errors to disk} {
         configure.args-replace -Dlogging=OFF -Dlogging=ON
 }
 
+# Choice must match both boost that is used and deluge port.
 if {![variant_isset python310] && ![variant_isset python311] && ![variant_isset python312] && ![variant_isset python313]} {
         default_variants +python314
 }

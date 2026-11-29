@@ -8,8 +8,8 @@ PortSystem          1.0
 
 name                ocaml
 epoch               1
-version             5.5.1
-revision            0
+version             5.5.2
+revision            1
 set major_vers      [join [lrange [split ${version} .] 0 1] .]
 maintainers         {pmetzger @pmetzger} {@barracuda156 macos-powerpc.org:barracuda} \
                     openmaintainer
@@ -18,9 +18,9 @@ license             LGPL
 homepage            https://ocaml.org
 master_sites        http://caml.inria.fr/pub/distrib/ocaml-${major_vers}/
 
-checksums           rmd160  73e21d10849cd2ff203c0783b8591886524b54df \
-                    sha256  b00b6b5bae51aca1ce6e874caee7bc70a1e8b8bec930fc66e569421d75deb906 \
-                    size    6611164
+checksums           rmd160  ade7b19e19f144b7b167eb434dba4bd2e48ff09c \
+                    sha256  0b2fa96469edb7dd770afba8bcab72808ebb308fe5d3b9379f42d7956523fa86 \
+                    size    6617995
 
 description         Compiler and libraries for the OCaml programming language
 long_description    OCaml is an industrial strength programming language \
@@ -37,6 +37,9 @@ configure.ccache    no
 patch.pre_args-replace  -p0 -p1
 
 patchfiles-append   patch-configure.diff
+
+# Native code (ocamlopt) for 32-bit PowerPC
+patchfiles-append   patch-ppc-darwin-native.diff
 
 if {${os.platform} eq "darwin" && ${os.major} < 11} {
     patchfiles-append   patch-strnlen.diff
@@ -77,11 +80,13 @@ configure.cc-append {*}${configure.cc_archflags}
 
 # see https://trac.macports.org/wiki/UsingTheRightCompiler
 # mimic default values of default_as and default_aspp in configure.ac
-# see INSTALL.adoc for PARTIALLD
+# see INSTALL.adoc for PARTIALLD.
+# MacPorts gcc adds -rpath when linking; "ld -r" rejects it, which breaks
+# -pack and -output-complete-obj (bytecode included). "-r" avoids that.
 configure.env-append \
     "AS=${configure.cc} -Wno-trigraphs -c" \
     "ASPP=${configure.cc} -Wno-trigraphs -c" \
-    "PARTIALLD=${configure.cc} -Wl,-r"
+    "PARTIALLD=${configure.cc} -r"
 
 # Configure.
 configure.pre_args  --prefix=${prefix} --mandir=${prefix}/share/man
@@ -97,9 +102,10 @@ if {${os.arch} eq "i386" && ${configure.build_arch} eq "ppc"} {
 
 build.args-append   V=1
 
-# OCaml 5 has no native compiler (ocamlopt) on 32-bit platforms (i386)
-# and ppc/ppc64, so build bytecode-only (world) instead of world.opt there.
-if {${configure.build_arch} in [list arm i386 ppc ppc64]} {
+# OCaml 5 has no native compiler (ocamlopt) on 32-bit Intel/ARM and
+# on ppc64, so build bytecode-only (world) instead of world.opt there.
+# 32-bit ppc has one with patch-ppc-darwin-native.diff.
+if {${configure.build_arch} in [list arm i386 ppc64]} {
     build.target    world
     } else {
     build.target    world.opt
@@ -110,8 +116,13 @@ post-destroot {
     xinstall -m 0644 -W ${worksrcpath} Changes LICENSE README.adoc ${destroot}${docdir}
 }
 
-test.run            yes
-test.target         ocamltest tests
+variant tests description "Enable testing" {
+    configure.args-append \
+                    --enable-ocamltest
+
+    test.run        yes
+    test.target     ocamltest tests
+}
 
 livecheck.type      regex
 livecheck.url       https://ocaml.org/releases/

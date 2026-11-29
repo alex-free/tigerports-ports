@@ -1,11 +1,11 @@
 This is the TigerPorts Ports Tree for http://tigerports.com
 
-Last updated on Wed Nov 25 07:52:00 MST 2026.
+Last updated on Sun Nov 29 13:20:24 MST 2026.
 
 This consists of a combination of 2 git repos as upstream:
 
-[https://github.com/macports/macports-ports](https://github.com/macports/macports-ports) at commit: 4cbbafa5efd6851fc3d6b668b34c5a7711768b00.
+[https://github.com/macports/macports-ports](https://github.com/macports/macports-ports) at commit: 6512f906ae50ff4a0b1bfe0de84d90c298280aad.
 
-[https://github.com/alex-free/powerpc-ports/tree/tigerports](https://github.com/alex-free/powerpc-ports/tree/tigerports) at commit: 3c9fb2ab2fecf83a9c19f4b939d7d71e5f05737c.
+[https://github.com/alex-free/powerpc-ports/tree/tigerports](https://github.com/alex-free/powerpc-ports/tree/tigerports) at commit: 95c2c2dcaa9dba6e6d819822375cd5f99708d6f7.
 
 Suggest improvements, contribute, and open issues at [my fork of powerpc-ports in the tigerports branch](https://github.com/alex-free/powerpc-ports/tree/tigerports).

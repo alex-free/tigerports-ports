@@ -3,7 +3,7 @@
 PortSystem          1.0
 PortGroup           golang 1.0
 
-go.setup            github.com/patriceckhart/zot 0.4.88 v
+go.setup            github.com/patriceckhart/zot 0.4.91 v
 revision            0
 
 homepage            https://zot.sh
@@ -26,9 +26,9 @@ license             MIT
 maintainers         {gmail.com:herby.gillot @herbygillot} \
                     openmaintainer
 
-checksums           rmd160  55617cd773e7374f60f06918b84d2413b8c6a97d \
-                    sha256  52bff4913438773991854aaddf62991e16c99b02cfcdbdba8d00a1af51bd2a88 \
-                    size    7873619
+checksums           rmd160  0e628868404421731a2cec59113030b962f65257 \
+                    sha256  ba5e3168db1ac6e49602e405c5286de2b901dc7219aa61fd24b51e3fdf0ebd8b \
+                    size    7877733
 
 go.offline_build    no
 go.toolchain_min    1.25.0

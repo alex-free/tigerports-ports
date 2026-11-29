@@ -4,25 +4,33 @@ PortSystem          1.0
 PortGroup           cmake   1.1
 PortGroup           github  1.0
 
-github.setup        Neargye magic_enum 0.9.8 v
-github.tarball_from archive
-revision            0
-
-description         \
-    Header-only C++17 library provides static reflection for enums, work with \
-    any enum type without any macro or boilerplate code.
-
-long_description    {*}${description}
-
+github.setup        Neargye magic_enum 0.10.0 v
+revision            1
 categories          devel
 installs_libs       no
 license             MIT
 maintainers         {gmail.com:herby.gillot @herbygillot} \
                     openmaintainer
 
-checksums           rmd160  39a963c3bbc94f3875f7728ee48a7b35d5849be5 \
-                    sha256  1e54959a3f3cb675938d858603ad69d0f3f7c82439fc2bf86d7232daec2bd10e \
-                    size    206476
+description         \
+    Header-only C++17 library provides static reflection for enums, work with \
+    any enum type without any macro or boilerplate code.
+long_description    {*}${description}
+
+checksums           rmd160  cd2d056ab603f4d681c0be5ae71ce3088b9158c8 \
+                    sha256  931ff9bc24e6e0712d524692dc95943b2679048be7e1732b9637134f6f2a58c1 \
+                    size    246922
+github.tarball_from archive
+
+# https://github.com/Neargye/magic_enum/issues/488
+patchfiles-append   b63639f3c717a20b4cd0a948fdf7c81a7a7df1bc.patch
 
 compiler.cxx_standard \
                     2017
+
+# gcc bug, breaking linking of C++26 test binaries:
+# duplicate symbol __ZTVSt9bad_alloc, etc.
+if {[string match macports-gcc* ${configure.compiler}] && ${os.platform} eq "darwin"} {
+    configure.cxxflags-append \
+                    -fno-declone-ctor-dtor
+}

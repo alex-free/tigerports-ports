@@ -4,7 +4,7 @@ PortSystem          1.0
 PortGroup           codeberg 1.0
 PortGroup           meson 1.0
 
-codeberg.setup      valos Komikku 51.3.0 v
+codeberg.setup      valos Komikku 51.5.0 v
 name                [string tolower ${codeberg.project}]
 revision            0
 categories          gnome graphics manga net
@@ -13,9 +13,9 @@ maintainers         {@barracuda156 macos-powerpc.org:barracuda} openmaintainer
 
 description         Manga reader for GNOME
 long_description    {*}${description}
-checksums           rmd160  f041764a0c96c70184fd6b6850741c0b4460658d \
-                    sha256  26124423c0e3bb61b708fb0080fb70851ee855aff44fd5a3a5901f753de67a77 \
-                    size    5105620
+checksums           rmd160  178cd61495f052c78a9dc4fbab8bfea0ace47ed7 \
+                    sha256  8209ff9a7194787a156a6b0e2701ab6b0c6c5b1848d05949cf5fcb6ebe20a305 \
+                    size    5850079
 
 meson.wrap_mode     nodownload
 
@@ -99,6 +99,10 @@ post-activate {
     system "${prefix}/bin/gtk4-update-icon-cache -f -t ${prefix}/share/icons/hicolor"
     system "${prefix}/bin/glib-compile-schemas ${prefix}/share/glib-2.0/schemas"
 }
+
+# FIXME: apparently komikku may fail to create its own data directory on the first launch,
+# and then it fails to run, nagging about missing data dir.
+# As a work-around, create the following dir manually: ~/.local/share/komikku
 
 notes "
 Prior to launching the app, please start DBus sesstion from a non-root user:
