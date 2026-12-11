@@ -3,14 +3,14 @@
 PortSystem          1.0
 PortGroup           golang 1.0
 
-go.setup            github.com/gohugoio/hugo 0.170.1 v
+go.setup            github.com/gohugoio/hugo 0.172.0 v
 go.offline_build    no
 go.toolchain_min    1.27.0
 revision            0
 
-checksums           rmd160  ba15a22f23559528758f36bf7c5acac0930975c7 \
-                    sha256  bfbac02de9f08914545490ef17501cb0d89e63cc95e05e51d5bd9907da20505b \
-                    size    12333864
+checksums           rmd160  faf24e70b1d45eb1ecf46a7133b52739d6c872a8 \
+                    sha256  5d9652e77caa7701f7dbe0595949d389f8c49e1a71680f83240f554f45fa0606 \
+                    size    12547168
 
 categories          www
 installs_libs       no

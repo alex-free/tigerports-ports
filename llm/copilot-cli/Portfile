@@ -3,7 +3,7 @@
 PortSystem          1.0
 PortGroup           github 1.0
 
-github.setup        github copilot-cli 1.0.117 v
+github.setup        github copilot-cli 1.0.124 v
 
 categories          llm
 license             Restrictive/Distributable
@@ -27,14 +27,14 @@ build               {}
 # Pre-built binary -- architecture-specific distfiles
 if {${configure.build_arch} eq "arm64"} {
     set arch_string     darwin-arm64
-    checksums           rmd160  8a74a8c3eb2e9135924cf0f3b5a313538761bf27 \
-                        sha256  081e8b48ef046c7a1d1c1f3178fa0260998c2848fa720b600a27f24840e4f8bc \
-                        size    152707902
+    checksums           rmd160  7e89122c533a68e86d8fec2f1b7f00d833df4b1c \
+                        sha256  4c2c9310593fda360a13328899e93df4b275eae15149aefcd0a3dbf95ba6a949 \
+                        size    163910615
 } else {
     set arch_string     darwin-x64
-    checksums           rmd160  14adcddfc31bddeb87ad20052e04ccb24f74ffb8 \
-                        sha256  fc3827dfc74229c6045e12cca2f517db0b1ab11d05c3a9c7d5195a3c39fa67c8 \
-                        size    162442745
+    checksums           rmd160  daae10919ee5118a0e78c7978f2819d770716077 \
+                        sha256  f580e0f9bfacb781ba358776d14e3c5846b75dd2bf74363d394a56e1096806bf \
+                        size    172086173
 }
 
 dist_subdir         ${name}/${version}

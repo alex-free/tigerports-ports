@@ -3,7 +3,7 @@
 PortSystem          1.0
 PortGroup           github 1.0
 
-github.setup        beekeeper-studio beekeeper-studio 6.3.3 v
+github.setup        beekeeper-studio beekeeper-studio 6.3.5 v
 revision            0
 
 homepage            https://beekeeperstudio.io
@@ -31,9 +31,9 @@ supported_archs     x86_64 arm64
 maintainers         {gmail.com:herby.gillot @herbygillot} \
                     openmaintainer
 
-checksums           rmd160  6a061f26ff244c3620d1156da6349a60201bddbc \
-                    sha256  81e31fa4799399b3d6e14cff7c75baf30aedebb277a6bb640a8de3b59b1465f0 \
-                    size    89688914
+checksums           rmd160  3326a520cfaa4a139682905bfe799d7ca3dec26b \
+                    sha256  f5102cc334eb906958f2ace4b26583a583171d9718a1164fa56a9760eeb57569 \
+                    size    89690010
 
 # 6.3 moved from yarn to pnpm (package.json's packageManager is pnpm@12.18.0).
 depends_build       port:pnpm

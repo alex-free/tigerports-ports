@@ -24,11 +24,11 @@ homepage            https://pyside.org/
 
 # Qt 6.8 is not supported on macOS 13 (Darwin 22)
 if {[vercmp ${qt6.version} 6.8] >= 0} {
-    version             6.12.0
-    revision            1
-    checksums           rmd160  c43a032a98b7b6670b54cff3a21e427cc049c9e6 \
-                        sha256  099c1a597cf33c1b000e11cf68a0b82d216fb802bf81726efc720394f10c7751 \
-                        size    18211772
+    version             6.12.1
+    revision            0
+    checksums           rmd160  0e7c225ee819d82af1285534c40e3c69dc448ded \
+                        sha256  0aa1cc6fccad1a3d326c01a793597d2c7cc9c81a9da2c2dd37e5d0bab04f2300 \
+                        size    18260624
 
     # Fix premature release of compiled-method signal handlers, causing Nuitka crashes.
     # See https://github.com/Nuitka/Nuitka/issues/4019
@@ -108,6 +108,28 @@ if {${name} ne ${subport}} {
     }
 
     variant extracmakepcfiles description "Install extra .cmake and .pc files to ${prefix}/lib/cmake and ${prefix}/lib/pkgconfig" {
+        # These files go to shared paths, so only one Python version's
+        # +extracmakepcfiles can be active at a time. Report that clearly
+        # instead of failing activation with a file conflict.
+        pre-activate {
+            foreach other_version ${python.versions} {
+                if {${other_version} eq ${python.version}} {
+                    continue
+                }
+                if {[catch {registry_active py${other_version}-pyside6} active]} {
+                    continue
+                }
+                foreach entry ${active} {
+                    if {[string match *+extracmakepcfiles* [lindex ${entry} 3]]} {
+                        ui_error "py${other_version}-pyside6 +extracmakepcfiles is active and installs the same files in ${prefix}/lib/cmake and ${prefix}/lib/pkgconfig."
+                        ui_error "Deactivate it first (and any active port that depends on it):"
+                        ui_error "    sudo port deactivate py${other_version}-pyside6"
+                        return -code error "py${other_version}-pyside6 +extracmakepcfiles is active"
+                    }
+                }
+            }
+        }
+
         post-destroot {
             # Upstream installs wheel-aware CMake packages in site-packages.
             # Add forwarding packages where CMake will find them automatically.

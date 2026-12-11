@@ -4,7 +4,7 @@ PortSystem          1.0
 PortGroup           python 1.0
 
 name                py-uritools
-version             7.0.1
+version             7.0.3
 revision            0
 
 license             MIT
@@ -16,9 +16,9 @@ homepage            https://github.com/tkem/uritools/
 supported_archs     noarch
 platforms           {darwin any}
 
-checksums           rmd160  8247a46373e25bf852b741c2a2405b16a7aeaf22 \
-                    sha256  abf09f899b925fad05407d7f39061318c6be62cce065db727a024daadf96eebf \
-                    size    26860
+checksums           rmd160  0d8445a9cd252ad9dd95ebd323f07ffa8f2e4bba \
+                    sha256  4b3583376a3c050028ff618130f6d9aa5a4a53326a0642c9c1dad851dd82bfb4 \
+                    size    29387
 
 python.versions     311 312 313 314 315
 
