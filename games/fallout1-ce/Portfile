@@ -1,0 +1,81 @@
+# -*- coding: utf-8; mode: tcl; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*- vim:fenc=utf-8:ft=tcl:et:sw=4:ts=4:sts=4
+
+PortSystem          1.0
+PortGroup           github 1.0
+PortGroup           cmake 1.0
+
+name                fallout1-ce 
+categories          games
+
+maintainers         {alex free @alex-free} \
+                    openmaintainer
+license             SUL 
+
+description         A fully working re-implementation of Fallout.
+long_description    {*}${description}
+
+github.setup        alexbatalov fallout1-ce \
+                        0609bcfd0ec40ff0571d0f57fab2821eb461dc8b 
+github.tarball_from archive
+version             20250115
+revision            0
+livecheck.type      none
+
+checksums           rmd160  905386ad10e7b5133d3ec236809c81d0470c006c \
+                    sha256  3418581734306780551e220e2311cefa26e502599ebf2733826421a4170ceb14 \
+                    size    5403886
+
+compiler.cxx_standard    2017
+
+depends_lib    port:libsdl2 port:innoextract
+
+# FMV corruption regression fix from:
+# https://github.com/alexbatalov/fallout1-ce/pull/188#issuecomment-4825900000
+# Do not set an explicit build target of 10.11 x86_64/arm for obvious reasons.
+# Change minimum from Mac OS 10.11 to Mac OS 10.4.0 in Info.plist.
+patchfiles-append \
+    src_movie_lib.cc-fmv-regression-fix.diff \
+    cmakelists.txt-do-not-set-explicit-target.diff \
+    os_macos_info.plist-tiger-min.diff
+
+# By default this builds SDL2 itself through CMake, instead use MacPorts SDL2.
+# This is basically a new file, so does not make sense to do a patch here.
+post-extract {
+    copy -force ${filespath}/use-system-sdl2-cmakelists.txt \
+        ${worksrcpath}/third_party/sdl2/CMakeLists.txt
+}
+
+# CMake is bugged on 10.4 and doesn't define this (TODO: fix CMake).
+platform darwin 8 {
+    configure.cxxflags-append -DTARGET_OS_OSX=1
+}
+
+# Disable incorrect destroot phase from CMake itself.
+# Create MacPorts app dir + Fallout directory as stated in readme.
+# Copy Application bundle.
+destroot {
+    xinstall -d ${destroot}${applications_dir}/Fallout
+    file copy ${worksrcpath}/Fallout\ Community\ Edition.app \
+        ${destroot}${applications_dir}/Fallout
+}
+
+# Fix permissions for save/load, etc. by normal user.
+post-activate {
+    file attributes ${applications_dir}/Fallout -owner ${install.user} -group ${install.group}
+    file attributes ${applications_dir}/Fallout -permissions 0755
+}
+
+notes "
+Fallout 1 Community Edition has been installed into:
+
+${applications_dir}/Fallout
+
+You now need to get the Fallout 1 game assets, if you copy the GOG executable:
+
+innoextract ~/Desktop/setup_fallout_2.1.0.18.exe -I app
+
+sudo mv app/* ${applications_dir}/Fallout
+
+Then you may launch ${applications_dir}/Fallout/Fallout Community Edition.app
+
+Enjoy the game!"

@@ -1,0 +1,20 @@
+--- src/movie_lib.cc.orig	2026-12-14 18:58:40.000000000 -0700
++++ src/movie_lib.cc	2026-12-14 18:59:34.000000000 -0700
+@@ -99,7 +99,7 @@
+ 
+ static constexpr uint16_t loadUInt16LE(const uint8_t* b);
+ static constexpr uint32_t loadUInt32LE(const uint8_t* b);
+-static uint8_t getOffset(uint16_t v);
++static uint32_t getOffset(uint16_t v);
+ 
+ // 0x51EBD8
+ static int dword_51EBD8 = 0;
+@@ -2802,7 +2802,7 @@
+     return (b[3] << 24) | (b[2] << 16) | (b[1] << 8) | b[0];
+ }
+ 
+-uint8_t getOffset(uint16_t v)
++uint32_t getOffset(uint16_t v)
+ {
+     return static_cast<int8_t>(v & 0xFF) + dword_51F018[v >> 8];
+ }

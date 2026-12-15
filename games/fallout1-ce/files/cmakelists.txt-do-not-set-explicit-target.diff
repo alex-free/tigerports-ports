@@ -1,0 +1,12 @@
+--- CMakeLists.txt.orig	2026-12-14 19:43:18.000000000 -0700
++++ CMakeLists.txt	2026-12-14 19:43:32.000000000 -0700
+@@ -8,9 +8,6 @@
+     if(IOS)
+         set(CMAKE_OSX_DEPLOYMENT_TARGET "12" CACHE STRING "")
+         set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "")
+-    else()
+-        set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "")
+-        set(CMAKE_OSX_ARCHITECTURES "x86_64;arm64" CACHE STRING "")
+     endif()
+ endif()
+ 
