@@ -30,10 +30,10 @@ compiler.cxx_standard    2017
 depends_lib    port:libsdl2 port:innoextract
 
 # FMV corruption regression fix from:
-# https://github.com/alexbatalov/fallout1-ce/pull/188#issuecomment-4825900000
+# https://github.com/alexbatalov/fallout1-ce/pull/188
 # Do not set an explicit build target of 10.11 x86_64/arm for obvious reasons.
 # Change minimum from Mac OS 10.11 to Mac OS 10.4.0 in Info.plist.
-patchfiles-append \
+patchfiles \
     src_movie_lib.cc-fmv-regression-fix.diff \
     cmakelists.txt-do-not-set-explicit-target.diff \
     os_macos_info.plist-tiger-min.diff
@@ -45,10 +45,8 @@ post-extract {
         ${worksrcpath}/third_party/sdl2/CMakeLists.txt
 }
 
-# CMake is bugged on 10.4 and doesn't define this (TODO: fix CMake).
-platform darwin 8 {
-    configure.cxxflags-append -DTARGET_OS_OSX=1
-}
+# This is not defined automatically on at least 10.4-10.6  for some reason.
+configure.cxxflags-append -DTARGET_OS_OSX=1
 
 # Disable incorrect destroot phase from CMake itself.
 # Create MacPorts app dir + Fallout directory as stated in readme.
@@ -59,10 +57,11 @@ destroot {
         ${destroot}${applications_dir}/Fallout
 }
 
-# Fix permissions for save/load, etc. by normal user.
+# Fix permissions for save/load, etc. for all users.
 post-activate {
-    file attributes ${applications_dir}/Fallout -owner ${install.user} -group ${install.group}
-    file attributes ${applications_dir}/Fallout -permissions 0755
+    set console_user [exec stat -f "%Su:%Sg" /dev/console]
+    system "chown -R ${console_user} ${applications_dir}/Fallout"
+    system "chmod -R ug+rwX,o+rX ${applications_dir}/Fallout"
 }
 
 notes "
@@ -74,7 +73,9 @@ You now need to get the Fallout 1 game assets, if you copy the GOG executable:
 
 innoextract ~/Desktop/setup_fallout_2.1.0.18.exe -I app
 
-sudo mv app/* ${applications_dir}/Fallout
+mv app/* ${applications_dir}/Fallout
+
+rm -r app
 
 Then you may launch ${applications_dir}/Fallout/Fallout Community Edition.app
 
