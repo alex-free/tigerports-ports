@@ -1,0 +1,11 @@
+--- os/macos/Info.plist.orig	2026-12-14 19:10:42.000000000 -0700
++++ os/macos/Info.plist	2026-12-14 19:11:10.000000000 -0700
+@@ -31,7 +31,7 @@
+     <key>LSApplicationCategoryType</key>
+     <string>public.app-category.role-playing-games</string>
+     <key>LSMinimumSystemVersion</key>
+-    <string>10.11</string>
++    <string>10.4.0</string>
+     <key>SDL_FILESYSTEM_BASE_DIR_TYPE</key>
+     <string>parent</string>
+ </dict>

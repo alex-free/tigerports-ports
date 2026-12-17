@@ -1,0 +1,90 @@
+# -*- coding: utf-8; mode: tcl; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*- vim:fenc=utf-8:ft=tcl:et:sw=4:ts=4:sts=4
+
+PortSystem          1.0
+PortGroup           github 1.0
+PortGroup           cmake 1.0
+
+name                fallout2-ce 
+categories          games
+
+maintainers         {alex free @alex-free} \
+                    openmaintainer
+license             SUL 
+
+description         A fully working re-implementation of Fallout 2.
+long_description    {*}${description}
+
+github.setup        fallout2-ce fallout2-ce \
+                        2577e1ccd20c73825318dc4435dd580ca0ae03ed 
+github.tarball_from archive
+version             20261215
+revision            0
+livecheck.type      none
+
+checksums           rmd160  e919a5feb51951e2fe6880905bbe42c9a2258eda \
+                    sha256  a1c08b90a3d28e40cfa898633102b765a0e276d31b345a0723043e3717b17144 \
+                    size    7491685
+
+compiler.cxx_standard    2017
+
+depends_lib    port:libsdl2 port:innoextract
+
+# Change minimum from Mac OS 10.11 to Mac OS 10.4.0 in Info.plist.
+patchfiles os_macos_info.plist-tiger-min.diff
+
+# By default this builds SDL2 itself through CMake, instead use MacPorts SDL2.
+# This is basically a new file, so does not make sense to do a patch here.
+post-extract {
+    copy -force ${filespath}/use-system-sdl2-cmakelists.txt \
+        ${worksrcpath}/third_party/sdl2/CMakeLists.txt
+}
+
+# This is not defined automatically on at least 10.4-10.6  for some reason.
+configure.cxxflags-append -DTARGET_OS_OSX=1
+
+# For some reason, this fails to use git to extract _BUILD_DATE so set it.
+post-configure {
+    reinplace "s|#define _BUILD_DATE.*|#define _BUILD_DATE \"[clock format [clock seconds] -format %Y-%m-%d]\"|" ${worksrcpath}/src/platform/git_version.h
+}
+
+# Disable incorrect destroot phase from CMake itself.
+# Create MacPorts app dir + Fallout directory as stated in readme.
+# Copy Application bundle.
+destroot {
+    xinstall -d ${destroot}${applications_dir}/Fallout2
+    file copy ${worksrcpath}/Fallout\ II\ Community\ Edition.app \
+        ${destroot}${applications_dir}/Fallout2/
+}
+
+# Fix permissions for save/load, etc. for all users.
+post-activate {
+    set console_user [exec stat -f "%Su:%Sg" /dev/console]
+    system "chown -R ${console_user} ${applications_dir}/Fallout2"
+    system "chmod -R ug+rwX,o+rX ${applications_dir}/Fallout2"
+}
+
+notes "
+Fallout 2 Community Edition has been installed into:
+
+${applications_dir}/Fallout2
+
+You now need to get the Fallout 2 game assets, if you copy the GOG executable:
+
+innoextract ~/Desktop/setup_fallout2_2.1.0.17.exe -I app
+
+mv app/* ${applications_dir}/Fallout2
+
+rm -r app
+
+Then launch ${applications_dir}/Fallout2/Fallout II Community Edition.app.
+
+NOTE: On the first run, it is recommended to escape key out of it once it loads.
+On the first run additional values are written to
+${applications_dir}/Fallout2/fallout2.cfg, and this allows you to change the
+resolution and apply sprite scaling:
+
+scale=2
+resolution_x=1920
+resolution_y=1080
+
+Enjoy the game!"
