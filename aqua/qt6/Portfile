@@ -3,28 +3,36 @@
 PortSystem                  1.0
 PortGroup                   active_variants 1.1
 PortGroup                   conflicts_build 1.0
+PortGroup                   legacysupport 1.1
 PortGroup                   qt6_info 1.0
 
 name                        qt6
 
-categories                  aqua
-platforms                   {macosx >= 23} ; # upon change, please update qt6 PG
+categories                  aqua devel
+# Mac OS X 10.6 and earlier: built with GCC, Wayland and X11 instead of Cocoa:
+set qt6_legacy              [expr {${os.platform} eq "darwin" && ${os.major} < 11}]
+# Upon change, please update qt6 PG.
+if {${qt6_legacy}} {
+    platforms               {darwin < 11}
+} else {
+    platforms               {macosx >= 23}
+}
 maintainers                 {mcalhoun @MarcusCalhoun-Lopez} \
                             {reneeotten @reneeotten} openmaintainer
 
-# for OpenSSLException, see source and header files in src/network/ssl of qtbase
-# see also https://doc.qt.io/qt-6/qtnetwork-index.html#licenses-and-attributions
+# For OpenSSLException, see source and header files in src/network/ssl of qtbase
+# See also: https://doc.qt.io/qt-6/qtnetwork-index.html#licenses-and-attributions
 license                     {LGPL-3 GPL-3 OpenSSLException}
 
 homepage                    https://www.qt.io
 
 version                     6.12.1
 
-# get Qt's version numbers
+# Get Qt's version numbers
 set branch                  [join [lrange [split ${version} .] 0 1] .]
 set qt_major                [lindex [split ${version} .] 0]
 
-# see https://www.qt.io/blog/qt-6.12-released
+# See: https://www.qt.io/blog/qt-6.12-released
 compiler.c_standard         2011
 compiler.cxx_standard       2017
 
@@ -37,14 +45,17 @@ compiler.cxx_standard       2017
 compiler.blacklist-append   {clang < 1100}
 
 master_sites                https://download.qt.io/official_releases/qt/${branch}/${version}/submodules
-# file sizes are significantly smaller using xz
 use_xz                      yes
 
 supported_archs             arm64 x86_64
+# TODO: we should allow x86 too:
+if {${qt6_legacy}} {
+    supported_archs         ppc
+}
 
 # conflict with all other versions of qt6
 foreach {qt_base qt_info} ${qt6::available_versions} {
-    if { ${qt_base} ne ${name} } {
+    if {${qt_base} ne ${name}} {
         conflicts-append    ${qt_base}-qtbase
     }
 }
@@ -53,8 +64,12 @@ if {${os.platform} eq "darwin" && [vercmp ${macosx_deployment_target} >= 15.0]} 
     macosx_deployment_target 14.0
 }
 
-# cannot get qt6-qtbase to configure without setting this
-use_xcode                   yes
+if {${qt6_legacy}} {
+    use_xcode               no
+} else {
+    # Cannot get qt6-qtbase to configure without setting this:
+    use_xcode               yes
+}
 
 # MacPorts LLVM/Clang version to use when required
 set llvm_version            20
@@ -65,7 +80,9 @@ set python_version          [join [split ${python_branch} .] ""]
 
 # build of certain Qt6 components fail when zstdConfig.cmake is installed
 # see: https://trac.macports.org/ticket/72923
-conflicts_build zstdConfig.cmake
+if {!${qt6_legacy}} {
+    conflicts_build zstdConfig.cmake
+}
 
 ############################################################################### Modules Not Considered
 #
@@ -101,6 +118,7 @@ conflicts_build zstdConfig.cmake
 # module info found at https://doc.qt.io/qt-6/qtmodules.html
 #
 ###############################################################################
+
 array set modules {
     qtbase {
         {
@@ -119,7 +137,7 @@ array set modules {
          "Qt OpenGL" "Qt Platform Headers" "Qt Print Support" "Qt XML"}
         ""
         "variant overrides: "
-        "revision 0"
+        "revision 1"
         "License: "
     }
     qtsvg {
@@ -179,7 +197,7 @@ array set modules {
         {"Qt Designer" "Qt Help" "Qt UI Tools"}
         ""
         "variant overrides: "
-        "revision 0"
+        "revision 1"
         "License: "
     }
     qttranslations {
@@ -360,7 +378,7 @@ array set modules {
         {"Qt WebChannel"}
         ""
         "variant overrides: "
-        "revision 0"
+        "revision 1"
         "License: "
     }
     qtwebengine {
@@ -625,7 +643,7 @@ array set modules {
             778972
         }
         ""
-        "port:abseil port:protobuf3-cpp"
+        "port:abseil port:protobuf"
         "qtbase qtdeclarative"
         {"Qt GRPC"}
         "GPLv3 license only"
@@ -715,6 +733,7 @@ array set modules {
 # }
 #
 ###############################################################################
+
 array set sql_plugins {
     sqlite {
         SQLite
@@ -885,16 +904,16 @@ foreach {module module_info} [array get modules] {
 
         long_description                    Tools and Module(s) for Qt Tool Kit ${qt_major}: ${modules_provided_join}
 
-        if { [lsearch -exact [lindex ${module_info} 6] "~universal"] != -1 } {
+        if {[lsearch -exact [lindex ${module_info} 6] "~universal"] != -1} {
             universal_variant               no
         }
 
-        if { [lsearch -exact [lindex ${module_info} 6] "noarch"] != -1 } {
+        if {[lsearch -exact [lindex ${module_info} 6] "noarch"] != -1} {
             supported_archs                 noarch
             platforms                       any
         }
 
-        if { [lsearch -exact [lindex ${module_info} 6] "~debug"] == -1 } {
+        if {[lsearch -exact [lindex ${module_info} 6] "~debug"] == -1} {
             # debugging seems to be turned on if and only if it is turned on in the base
             # CMAKE_CONFIGURATION_TYPES is set with the FORCE option
             # see https://code.qt.io/cgit/qt/qtbase.git/tree/cmake/QtPostProcessHelpers.cmake
@@ -906,21 +925,20 @@ foreach {module module_info} [array get modules] {
             }
         }
 
-        if { [lsearch -exact [lindex ${module_info} 6] "~examples"] == -1 } {
+        if {[lsearch -exact [lindex ${module_info} 6] "~examples"] == -1} {
             variant examples description {Build examples} {}
         }
 
-        if { [lsearch -exact [lindex ${module_info} 6] "~tests"] == -1 } {
+        if {[lsearch -exact [lindex ${module_info} 6] "~tests"] == -1} {
             variant tests description {Enable tests} {}
         }
     }
 }
 
 foreach {module module_info} [array get modules] {
-    if { [lsearch -exact [lindex ${module_info} 6] "~docs"] != -1 } { continue }
+    if {[lsearch -exact [lindex ${module_info} 6] "~docs"] != -1} { continue }
 
     subport ${name}-${module}-docs {
-
         # minimum supported versions have changed over time and new qtXY ports were added
         # this attempts to provide a clean "upgrade" path for user who had  "qt6-XY" (sub)ports installed
         # on a system that is no longer supported
@@ -943,14 +961,14 @@ foreach {module module_info} [array get modules] {
         set license_string                  [lindex ${module_info} 8]
         set license_string                  [string range ${license_string} 1+[string first ":" ${license_string}] end]
         set license_string                  [string trim ${license_string}]
-        if { ${license_string} ne "" } {
+        if {${license_string} ne ""} {
             license                         {*}${license_string}
         }
 
         depends_build-append                port:${name}-qttools \
                                             port:${name}-sqlite-plugin
 
-        # have the same build dependencies
+        # Have the same build dependencies
         foreach deps [lindex ${module_info} 1] {
             depends_build-append [subst ${deps}]
         }
@@ -975,7 +993,7 @@ foreach {module module_info} [array get modules] {
     }
 }
 
-# see https://doc.qt.io/qt-6/sql-driver.html for info on building SQL Database Drivers
+# See https://doc.qt.io/qt-6/sql-driver.html for info on building SQL Database Drivers
 foreach {driver driver_info} [array get sql_plugins] {
     set dbms                                [lindex ${driver_info} 0]
 
@@ -985,7 +1003,6 @@ foreach {driver driver_info} [array get sql_plugins] {
     set sql_variants                        [lindex ${driver_info} 3]
 
     subport ${name}-${driver}-plugin {
-
         # minimum supported versions have changed over time and new qtXY ports were added
         # this attempts to provide a clean "upgrade" path for user who had  "qt6-XY" (sub)ports installed
         # on a system that is no longer supported
@@ -1011,7 +1028,7 @@ foreach {driver driver_info} [array get sql_plugins] {
         long_description                    ${dbms} Database Driver for Qt Tool Kit ${qt_major}
 
         foreach feature {sql-db2 sql-ibase sql-mysql sql-oci sql-odbc sql-psql sql-sqlite system-sqlite} {
-            if { ${feature} in [lindex ${driver_info} 2] } {
+            if {${feature} in [lindex ${driver_info} 2]} {
                 configure.args-append       -feature-${feature}
             } else {
                 configure.args-append       -no-feature-${feature}
@@ -1025,22 +1042,22 @@ foreach {driver driver_info} [array get sql_plugins] {
             set conflict_list ""
 
             foreach {variant_name_other variant_info_other} ${sql_variants} {
-                if { ${variant_name_other} ne ${variant_name} } {
+                if {${variant_name_other} ne ${variant_name}} {
                     lappend conflict_list   ${variant_name_other}
                 }
             }
 
-            if { [llength ${conflict_list}] > 0 } {
+            if {[llength ${conflict_list}] > 0} {
                 variant ${variant_name} conflicts {*}${conflict_list} description "use version [regexp -inline {[0-9].} ${variant_name}] of ${dbms}" {}
             }
-            if { ([variant_exists ${variant_name}] && [variant_isset ${variant_name}]) || [llength ${conflict_list}]==0 } {
+            if {([variant_exists ${variant_name}] && [variant_isset ${variant_name}]) || [llength ${conflict_list}] == 0} {
                 set any_sql                 yes
             }
         }
 
-        if { !${any_sql} } {
+        if {!${any_sql}} {
             default_variants-append         +[lindex ${sql_variants} 0]
-            if { ![variant_isset [lindex ${sql_variants} 0]] } {
+            if {![variant_isset [lindex ${sql_variants} 0]]} {
                 known_fail                  yes
                 pre-extract {
                     ui_error                "At least one SQL variant must be selected."
@@ -1050,7 +1067,7 @@ foreach {driver driver_info} [array get sql_plugins] {
         }
 
         foreach {variant_name variant_info} ${sql_variants} {
-            if { ([variant_exists ${variant_name}] && [variant_isset ${variant_name}]) || [llength ${conflict_list}]==0 } {
+            if {([variant_exists ${variant_name}] && [variant_isset ${variant_name}]) || [llength ${conflict_list}] == 0} {
                 depends_lib-append          {*}[lindex ${variant_info} 0]
                 configure.post_args-append  {*}[subst [lindex ${variant_info} 1]]
             }
@@ -1061,6 +1078,7 @@ foreach {driver driver_info} [array get sql_plugins] {
                 file delete ${destroot}${qt6.dir}/sbom/qsqlitedriverplugins-${version}.spdx
             }
         }
+
     notes "${destroot}${qt6.dir}/sbom/qsqlitedriverplugins-${version}.spdx"
     }
 }
@@ -1068,61 +1086,153 @@ foreach {driver driver_info} [array get sql_plugins] {
 ###############################################################################
 # Special Cases
 ###############################################################################
-subport ${name}-qttools {
-    configure.env-append            LLVM_INSTALL_DIR=${prefix}/libexec/llvm-${llvm_version}
 
-    post-destroot {
-        # avoid having to add `-Wl,-rpath ${prefix}/libexec/llvm-${llvm_version}/lib` or something like it
-        foreach bin {lupdate qdoc} {
-            foreach lib {libclang.dylib libclang-cpp.dylib libLLVM.dylib} {
-                system              "install_name_tool -change @rpath/${lib} ${prefix}/libexec/llvm-${llvm_version}/lib/${lib} ${destroot}${qt6.dir}/bin/${bin}"
+# Qt Quick parts are built only with +quick; without it Qt Quick is not looked up,
+# so nothing is picked up from whatever qtdeclarative happens to be installed:
+#   qt5compat:       Qt5Compat.GraphicalEffects
+#   qtcanvaspainter: QCanvasPainterItem in QtCanvasPainter, QtCanvasPainter Canvas2D
+#   qtremoteobjects: QtRemoteObjects QML module
+#   qtsensors:       QtSensors QML module (SensorsQuick)
+#   qtwebchannel:    QtWebChannel QML module (WebChannelQuick)
+#   qtwebsockets:    QtWebSockets QML module
+#   qt3d:            Qt 3D Quick modules and the Scene2D render plugin
+#   qtcharts:        QtCharts QML module
+#   qtgrpc:          QtProtobufQuick, QtGrpcQuick
+#   qtmultimedia:    QtMultimediaQuick (see also +quick3d there)
+foreach module {qt3d qt5compat qtcanvaspainter qtcharts qtgrpc qtmultimedia qtremoteobjects qtsensors qtwebchannel qtwebsockets} {
+    subport ${name}-${module} {
+        if {!${qt6_legacy}} {
+            default_variants-append +quick
+        }
+
+        variant quick description {Build the Qt Quick modules} {}
+
+        if {[variant_isset quick]} {
+            require_active_variants     ${name}-qtdeclarative quick
+        } else {
+            # QuickTest too: from qtdeclarative +quick it would pull in Qml on its own
+            if {${module} ne "qtwebchannel"} {
+                depends_lib-delete      port:${name}-qtdeclarative
             }
+            configure.post_args-append  -DCMAKE_DISABLE_FIND_PACKAGE_Qt6Quick=ON \
+                                        -DCMAKE_DISABLE_FIND_PACKAGE_Qt6QuickTest=ON
         }
     }
 }
 
-if { ${subport} in [list "${name}-qtwebengine" "${name}-qtwebengine-docs"] } {
-    PortGroup                       metal 1.0
-
-    # the qt6-qtwebengine release is decoupled from the general Qt6 release schedule
-    version                         6.140.0
-    distname                        qtwebengine-everywhere-src-${version}
-    master_sites                    https://download.qt.io/official_releases/qtwebengine/6.140/${version}/src/
-
-    compiler.cxx_standard           2020
-    compiler.blacklist-append       {clang < 1700}
-
-    configure.env-append            PYTHON3_PATH=${frameworks_dir}/Python.framework/Versions/${python_branch}/bin
-
-    # in ${worksrcpath}, `${qt6.dir}/bin/qt-configure-module . -help` and `${qt6.dir}/bin/qt-configure-module . -list-features`
-    # it is not clear why, but icu and ffmpeg support must be added manually
-    # native-spellchecker support is off by default
-    # support for proprietary codecs could by added via `-webengine-proprietary-codecs`
-    configure.args-append           -webengine-native-spellchecker
-
-    # attempt to limit the resources for building QtWebEngine
-    # see: https://trac.macports.org/ticket/73057
-    build.mem_per_job               2048
-    build.env-append                NINJAJOBS=${build.jobs} \
-                                    NINJAFLAGS=-j${build.jobs}
-
-    # avoid
-    #     xcode-select: error: tool 'xcodebuild' requires Xcode, but active developer
-    #     directory '/Library/Developer/CommandLineTools' is a command line tools
-    #     instance
-    use_xcode                       yes
-
-    # Fix build with Xcode 26, metal and metallib have moved
-    # see: https://trac.macports.org/ticket/73037
-    patchfiles-append               patch-qtwebengine-metal-toolchain.diff
+subport ${name}-qtwebchannel {
+    # QtWebChannel links QtQml (QJSValue support) whenever Qml is found; request it
+    # directly instead of getting it only through Qt Quick
+    patchfiles-append               patch-qtwebchannel-qml.diff
 }
 
-subport ${name}-qtwebengine {
-    # manually install icudtl.dat
-    post-destroot {
-        xinstall -m 0644 ${worksrcpath}/src/3rdparty/chromium/third_party/icu/common/icudtl.dat \
-                         ${destroot}${qt6.dir}/lib/QtWebEngineCore.framework/Resources/
+# The RHI backend is chosen by platform (Metal on macOS); key it on QtGui's metal feature
+foreach module {qt3d qtgraphs} {
+    subport ${name}-${module} {
+        if {${qt6_legacy}} {
+            patchfiles-append       patch-${module}-legacy-darwin.diff
+        }
     }
+}
+
+# These build nothing without Qt Quick
+foreach module {qtdatavis3d qtgraphs qtlottie qtquick3dphysics qtquickeffectmaker qtquicktimeline qtvirtualkeyboard} {
+    subport ${name}-${module} {
+        require_active_variants     ${name}-qtdeclarative quick
+    }
+}
+
+# QtMultimedia is used by the examples only
+foreach module {qtcharts qtdatavis3d} {
+    subport ${name}-${module} {
+        if {![variant_isset examples]} {
+            depends_lib-delete          port:${name}-qtmultimedia
+            configure.post_args-append  -DCMAKE_DISABLE_FIND_PACKAGE_Qt6Multimedia=ON
+        }
+    }
+}
+
+subport ${name}-qt5compat {
+    patchfiles-append               patch-qt5compat-find_libs.diff
+}
+
+subport ${name}-qtconnectivity {
+    if {${qt6_legacy}} {
+        # No CoreBluetooth: classic Bluetooth over IOBluetooth, Bluetooth LE is Qt's dummy backend
+        patchfiles-append           patch-qtconnectivity-legacy-darwin.diff
+    } else {
+        # FIXME: CoreBluetooth does not exist prior to 10.10:
+        # https://developer.apple.com/documentation/corebluetooth
+        platforms                   {darwin >= 14}
+    }
+}
+
+subport ${name}-qtdeclarative {
+    if {${qt6_legacy}} {
+        patchfiles-append           patch-qtdeclarative-legacy-darwin.diff
+
+        depends_lib-delete          port:${name}-qtimageformats
+        # Used only at runtime:
+        depends_run-append          port:${name}-qtimageformats
+    } else {
+        default_variants-append     +quick +qmlls
+    }
+
+    variant quick description {Build the Qt Quick modules} {}
+
+    # TODO: temporary, so that the existing builds stay valid; on the next update
+    # qtlanguageserver should become a plain dependency again and this variant go away.
+    variant qmlls description {Build the QML language server (qmlls)} {}
+
+    if {![variant_isset quick]} {
+        # Qt Quick is built whenever the qtshadertools 'qsb' tool is found.
+        depends_lib-delete          port:${name}-qtshadertools
+        configure.post_args-append  -DCMAKE_DISABLE_FIND_PACKAGE_Qt6ShaderTools=ON \
+                                    -DCMAKE_DISABLE_FIND_PACKAGE_Qt6ShaderToolsTools=ON
+    }
+
+    if {![variant_isset qmlls]} {
+        # qmlls and QtQmlLSPrivate are built whenever qtlanguageserver is found.
+        depends_lib-delete          port:${name}-qtlanguageserver
+        configure.post_args-append  -DCMAKE_DISABLE_FIND_PACKAGE_Qt6LanguageServerPrivate=ON
+    }
+}
+
+# QtGrpc is Qt's own gRPC client over QtNetwork's HTTP/2; it links protobuf (and abseil through it),
+# whose headers depend on the C++ standard they were built with: follow their cxx17/cxx20 variants.
+subport ${name}-qtgrpc {
+    variant cxx17 conflicts cxx20 description {Use C++17} {
+        require_active_variants     abseil cxx17
+        require_active_variants     protobuf cxx17
+        configure.post_args-append  -DCMAKE_CXX_STANDARD=17
+    }
+
+    variant cxx20 conflicts cxx17 description {Use C++20} {
+        require_active_variants     abseil cxx20
+        require_active_variants     protobuf cxx20
+        compiler.cxx_standard       2020
+        configure.post_args-append  -DCMAKE_CXX_STANDARD=20
+    }
+
+    if {![variant_isset cxx17]} {
+        default_variants-append     +cxx20
+    }
+}
+
+subport ${name}-qtimageformats {
+    if {${qt6_legacy}} {
+        # ImageIO plugins without QtGui's CoreGraphics helpers (cocoa feature off), 10.6 ImageIO.
+        patchfiles-append           patch-qtimageformats-legacy-darwin.diff
+    }
+}
+
+subport ${name}-qtlottie {
+    # The Lottie generator, lottietoqml and the vector image plugin are built only with QtQuickTimeline
+    depends_lib-append              port:${name}-qtquicktimeline
+}
+
+subport ${name}-qtlocation {
+    require_active_variants         ${name}-qtpositioning quick
 }
 
 subport ${name}-qtmultimedia {
@@ -1136,10 +1246,65 @@ subport ${name}-qtmultimedia {
     configure.post_args-append      -DFFMPEG_DIR=${prefix}/libexec/ffmpeg${ffmpeg_ver}
     configure.cflags-prepend        -I${prefix}/libexec/ffmpeg${ffmpeg_ver}/include
     configure.ldflags-prepend       -L${prefix}/libexec/ffmpeg${ffmpeg_ver}/lib
+
+    if {${qt6_legacy}} {
+        # No AVFoundation (camera, native Darwin backend), VideoToolbox or ScreenCaptureKit:
+        # FFmpeg backend with CoreAudio; screen and window capture through X11 only
+        patchfiles-append           patch-qtmultimedia-legacy-darwin.diff
+        depends_lib-append          port:xorg-libXext \
+                                    port:xorg-libXrandr
+        configure.post_args-append  -DFEATURE_avfoundation=OFF \
+                                    -DFEATURE_videotoolbox=OFF \
+                                    -DFEATURE_native_darwin_backend=OFF \
+                                    -DFEATURE_linux_dmabuf=OFF
+    } else {
+        default_variants-append     +quick3d
+    }
+
+    # +quick3d: QtSpatialAudio's Qt Quick 3D module (QtQuick3D.SpatialAudio)
+    variant quick3d requires quick description {Build the Qt Quick 3D spatial audio module} {}
+
+    if {![variant_isset quick3d]} {
+        depends_lib-delete          port:${name}-qtquick3d
+        configure.post_args-append  -DCMAKE_DISABLE_FIND_PACKAGE_Qt6Quick3D=ON
+    }
 }
 
-subport ${name}-qt5compat {
-    patchfiles-append               patch-qt5compat-find_libs.diff
+subport ${name}-qtpositioning {
+    if {${qt6_legacy}} {
+        patchfiles-append           patch-qtpositioning-legacy-darwin.diff
+    } else {
+        default_variants-append     +quick
+    }
+
+    variant quick description {Build the Qt Quick modules} {}
+
+    if {[variant_isset quick]} {
+        require_active_variants     ${name}-qtdeclarative quick
+    } else {
+        # PositioningQuick is built whenever Qt Quick is found
+        configure.post_args-append  -DCMAKE_DISABLE_FIND_PACKAGE_Qt6Quick=ON
+    }
+}
+
+subport ${name}-qtquick3d {
+    require_active_variants         ${name}-qtdeclarative quick
+
+    if {${qt6_legacy}} {
+        # Metal-only paths keyed on macOS: RHI backend choice, OIT buffers, OpenXR
+        patchfiles-append           patch-qtquick3d-legacy-darwin.diff
+    }
+}
+
+subport ${name}-qtquick3dphysics {
+    if {${qt6_legacy}} {
+        # Bundled PhysX: scalar math on ppc, PxU8 for the bool members of size-asserted structs (bool is 4 bytes), PRIu64 and isfinite with the 10.6 SDK and libstdc++
+        patchfiles-append           patch-qtquick3dphysics-legacy-darwin.diff
+    }
+}
+
+subport ${name}-qtserialport {
+    patchfiles-append               patch-qtserialport.diff
 }
 
 subport ${name}-qtspeech {
@@ -1147,16 +1312,66 @@ subport ${name}-qtspeech {
     # Speech Dispatcher *might* be made to work on macOS (https://freebsoft.org/speechd)
     configure.args-append           -no-flite \
                                     -no-speechd
+
+    if {${qt6_legacy}} {
+        # No AVSpeechSynthesizer: NSSpeechSynthesizer engine; flite with Darwin voice library names
+        patchfiles-append           patch-qtspeech-legacy-darwin.diff
+        configure.args-delete       -no-flite
+    }
 }
 
-if { ${subport} eq "${name}-qtbase" || ${subport} eq "${name}-qtbase-docs" } {
+subport ${name}-qttools {
+    if {${qt6_legacy}} {
+        patchfiles-append           patch-qttools-legacy-darwin.diff
+
+        # No libclang: lupdate keeps its built-in C++ parser, qdoc is not built
+        depends_lib-delete          port:clang-${llvm_version}
+        configure.post_args-append  -DFEATURE_clang=OFF \
+                                    -DFEATURE_objcnamemangler=OFF
+    } else {
+        default_variants-append     +quick +qmlls
+
+        configure.env-append        LLVM_INSTALL_DIR=${prefix}/libexec/llvm-${llvm_version}
+
+        post-destroot {
+            # Avoid having to add `-Wl,-rpath ${prefix}/libexec/llvm-${llvm_version}/lib` or something like it
+            foreach bin {lupdate qdoc} {
+                foreach lib {libclang.dylib libclang-cpp.dylib libLLVM.dylib} {
+                    system          "install_name_tool -change @rpath/${lib} ${prefix}/libexec/llvm-${llvm_version}/lib/${lib} ${destroot}${qt6.dir}/bin/${bin}"
+                }
+            }
+        }
+    }
+
+    # QML/JS parsing in lupdate (and qdoc, which also needs libclang) only need QtQml.
+    # +quick: Linguist GUI, Designer's QQuickWidget plugin, Distance Field Generator
+    variant quick description {Build the tools that need Qt Quick} {
+        require_active_variants     ${name}-qtdeclarative quick
+    }
+
+    # +qmlls: Qt Help plugin for qmlls (documentation hints from .qch files)
+    variant qmlls description {Build the Qt Help plugin for the QML language server} {
+        require_active_variants     ${name}-qtdeclarative qmlls
+    }
+
+    if {![variant_isset quick]} {
+        configure.post_args-append  -DCMAKE_DISABLE_FIND_PACKAGE_Qt6Quick=ON \
+                                    -DCMAKE_DISABLE_FIND_PACKAGE_Qt6QuickTest=ON
+    }
+
+    if {![variant_isset qmlls]} {
+        configure.post_args-append  -DCMAKE_DISABLE_FIND_PACKAGE_Qt6QmlLSPrivate=ON
+    }
+}
+
+if {${subport} eq "${name}-qtbase" || ${subport} eq "${name}-qtbase-docs"} {
 
     configure.pre_args-replace      --prefix=${prefix} \
                                     "-prefix ${qt6.dir}"
 
     # configure options:
-    configure.args-append           -shared \
-                                    -accessibility
+    configure.args-append           -accessibility \
+                                    -shared
 
     # SQL Options
     foreach driver {db2 ibase mysql oci odbc psql sqlite} {
@@ -1168,21 +1383,21 @@ if { ${subport} eq "${name}-qtbase" || ${subport} eq "${name}-qtbase-docs" } {
 
     configure.args-append           -pkg-config
 
-    # Third Party Libraries:
-    configure.args-append           -system-zlib \
-                                    -no-mtdev \
+    # Third-party libraries:
+    configure.args-append           -glib \
+                                    -no-gtk \
                                     -no-journald \
+                                    -no-libproxy \
+                                    -no-mtdev \
+                                    -no-openssl \
                                     -no-syslog \
-                                    -system-libpng \
-                                    -system-libjpeg \
+                                    -system-doubleconversion \
                                     -system-freetype \
                                     -system-harfbuzz \
+                                    -system-libjpeg \
+                                    -system-libpng \
                                     -system-pcre \
-                                    -system-doubleconversion \
-                                    -no-openssl \
-                                    -no-libproxy \
-                                    -glib \
-                                    -no-gtk
+                                    -system-zlib
 
     # additional options:
     configure.args-append           {-nomake examples} \
@@ -1224,29 +1439,102 @@ if { ${subport} eq "${name}-qtbase" || ${subport} eq "${name}-qtbase-docs" } {
                                     -no-feature-relocatable
 }
 
+if {${qt6_legacy} && (${subport} eq "${name}-qtbase" || ${subport} eq "${name}-qtbase-docs")} {
+    configure.args-replace          -no-fontconfig -fontconfig
+    configure.args-replace          -no-xcb -xcb
+    configure.args-replace          -framework -no-framework
+    configure.args-replace          -cups -no-cups
+    configure.args-replace          -no-egl -egl
+    configure.args-append           {-opengl desktop}
+}
+
 subport ${name}-qtbase {
     # this subport uses configure script
     PortGroup                       openssl 1.0
 
-    conflicts_build                 wayland
+    if {${qt6_legacy}} {
+        patchfiles-append           patch-qtbase-legacy-darwin.diff
+        patch.pre_args-replace      -p0 -p1
+
+        post-extract {
+            system -W ${workpath} "chmod 775 ${worksrcpath}"
+        }
+
+        post-patch {
+            reinplace               "s|@@PREFIX@@|${prefix}|g" ${worksrcpath}/mkspecs/common/mac.conf
+        }
+
+        depends_build-append        port:wayland-scanner
+        depends_lib-append          path:lib/pkgconfig/fontconfig.pc:fontconfig \
+                                    port:libxkbcommon \
+                                    port:libxkbcommon-x11 \
+                                    port:mesa \
+                                    port:wayland \
+                                    port:xorg-libX11 \
+                                    port:xorg-libxcb \
+                                    port:xorg-xcb-util \
+                                    port:xorg-xcb-util-cursor \
+                                    port:xorg-xcb-util-image \
+                                    port:xorg-xcb-util-keysyms \
+                                    port:xorg-xcb-util-renderutil \
+                                    port:xorg-xcb-util-wm
+
+        # GL comes from Mesa (EGL on Wayland, GLX on X11), not from OpenGL.framework
+        require_active_variants     mesa egl
+        require_active_variants     mesa wayland
+
+        # the 10.6 SDK keeps CoreGraphics, CoreText, ImageIO and CFNetwork inside umbrella frameworks
+        set qt6_legacy_flags        "-isystem${prefix}/include/LegacySupport\
+ -F/System/Library/Frameworks/ApplicationServices.framework/Frameworks\
+ -F/System/Library/Frameworks/CoreServices.framework/Frameworks"
+        set qt6_legacy_ldflags      "-L${prefix}/lib -lMacportsLegacySupport"
+        # cxx_standard >= 2011 selects macports-libstdc++, for which portconfigure adds this below darwin 13;
+        # the explicit CMAKE_CXX_FLAGS (and, for qtbase, the cleared cxx_stdlib) bypass that
+        set qt6_legacy_cxxflags     "${qt6_legacy_flags} -D_GLIBCXX_USE_CXX11_ABI=0"
+
+        # TODO: 10.5 will need a different Xcode version below:
+        configure.post_args-append  -DCMAKE_OSX_SYSROOT=/ \
+                                    "-DCMAKE_C_FLAGS=\"${qt6_legacy_flags}\"" \
+                                    "-DCMAKE_CXX_FLAGS=\"${qt6_legacy_cxxflags}\"" \
+                                    "-DCMAKE_OBJC_FLAGS=\"${qt6_legacy_flags}\"" \
+                                    "-DCMAKE_OBJCXX_FLAGS=\"${qt6_legacy_cxxflags} -std=gnu++17 -fobjc-call-cxx-cdtors -fno-optimize-sibling-calls\"" \
+                                    "-DCMAKE_EXE_LINKER_FLAGS=\"${qt6_legacy_ldflags}\"" \
+                                    "-DCMAKE_SHARED_LINKER_FLAGS=\"${qt6_legacy_ldflags}\"" \
+                                    "-DCMAKE_MODULE_LINKER_FLAGS=\"${qt6_legacy_ldflags}\"" \
+                                    -DQT_NO_APPLE_SDK_AND_XCODE_CHECK=ON \
+                                    -DQT_NO_HANDLE_APPLE_SINGLE_ARCH_CROSS_COMPILING=ON \
+                                    -DQT_APPLE_SDK_PATH=/ \
+                                    -DQT_MAC_SDK_VERSION=${macosx_deployment_target} \
+                                    -DQT_MAC_XCODE_VERSION=3.2 \
+                                    -DQT_QMAKE_TARGET_MKSPEC=macx-g++ \
+                                    -DQT_QPA_DEFAULT_PLATFORM=wayland \
+                                    -DFEATURE_wayland=ON \
+                                    -DOPENGL_gl_LIBRARY=${prefix}/lib/libGL.dylib \
+                                    -DOPENGL_INCLUDE_DIR=${prefix}/include \
+                                    -DFEATURE_cocoa=OFF \
+                                    -DFEATURE_metal=OFF \
+                                    -DFEATURE_securetransport=OFF \
+                                    -DFEATURE_permissions=OFF \
+                                    -DFEATURE_async_io=OFF \
+                                    -DFEATURE_accessibility_atspi_bridge=OFF \
+                                    -DFEATURE_androiddeployqt=OFF \
+                                    -DFEATURE_xdg_desktop_portal_file_transfer=OFF
+    } else {
+        conflicts_build             wayland
+    }
 
     build.cmd                       ninja
     build.post_args-append          -v
     destroot.target                 install
 
-    variant tests description {Enable tests} {
-        configure.args-replace      {-nomake tests} \
-                                    {-make tests}
+    variant debug description {Build both release and debug libraries} {
+        configure.args-replace      -release \
+                                    -debug-and-release
     }
 
     variant examples description {Build examples} {
         configure.args-replace      {-nomake examples} \
                                     {-make examples}
-    }
-
-    variant debug description {Build both release and debug libraries} {
-        configure.args-replace      -release \
-                                    -debug-and-release
     }
 
     variant openssl description {Use OpenSSL instead of Secure Transport} {
@@ -1262,28 +1550,37 @@ subport ${name}-qtbase {
     }
     default_variants-append         +openssl
 
-    post-destroot {
-        # do not record  __qt_initial_c_compiler and __qt_initial_cxx_compiler
-        reinplace                   "s|${configure.cc}|/usr/bin/clang|g" \
-                                    ${destroot}${qt6.dir}/lib/cmake/Qt6/qt.toolchain.cmake
-        reinplace                   "s|${configure.cxx}|/usr/bin/clang++|g" \
-                                    ${destroot}${qt6.dir}/lib/cmake/Qt6/qt.toolchain.cmake
+    variant tests description {Enable tests} {
+        configure.args-replace      {-nomake tests} \
+                                    {-make tests}
+    }
 
-        # return to default value of CMAKE_OSX_DEPLOYMENT_TARGET
+    post-destroot {
+        # Do not record __qt_initial_c_compiler and __qt_initial_cxx_compiler
+        if {!${qt6_legacy}} {
+            reinplace               "s|${configure.cc}|/usr/bin/clang|g" \
+                                    ${destroot}${qt6.dir}/lib/cmake/Qt6/qt.toolchain.cmake
+            reinplace               "s|${configure.cxx}|/usr/bin/clang++|g" \
+                                    ${destroot}${qt6.dir}/lib/cmake/Qt6/qt.toolchain.cmake
+        }
+
+        # Return to default value of CMAKE_OSX_DEPLOYMENT_TARGET
         #reinplace                   "s|CMAKE_OSX_DEPLOYMENT_TARGET \"${macosx_deployment_target}\"|CMAKE_OSX_DEPLOYMENT_TARGET \"10.14\"|g" \
         #                            ${destroot}${qt6.dir}/lib/cmake/Qt6/qt.toolchain.cmake
 
-        # do not record QT_SOURCE_TREE
+        # Do not record QT_SOURCE_TREE
         reinplace                   "s|${worksrcpath}|${qt6.dir}/src|g" \
                                     ${destroot}${qt6.dir}/lib/cmake/Qt6BuildInternals/QtBuildInternalsExtra.cmake
 
         # do not record original_cmake_path
-        reinplace                   "s|${prefix}/bin/cmake|/Applications/CMake.app/Contents/bin/cmake|g" \
+        if {!${qt6_legacy}} {
+            reinplace               "s|${prefix}/bin/cmake|/Applications/CMake.app/Contents/bin/cmake|g" \
                                     ${destroot}${qt6.dir}/bin/qt-cmake
-        reinplace                   "s|${prefix}/bin/cmake|/Applications/CMake.app/Contents/bin/cmake|g" \
+            reinplace               "s|${prefix}/bin/cmake|/Applications/CMake.app/Contents/bin/cmake|g" \
                                     ${destroot}${qt6.dir}/bin/qt-cmake-create
+        }
 
-        if { "${qt6.dir}" ne "${prefix}" } {
+        if {"${qt6.dir}" ne "${prefix}"} {
             # Add dummy cmake find modules that forward to the real ones
             file mkdir "${destroot}${prefix}/lib/cmake/Qt6"
             foreach configfile [list "Qt6Config.cmake" "Qt6ConfigVersion.cmake"] {
@@ -1331,10 +1628,55 @@ subport ${name}-qtbase-docs {
     destroot.cmd                   cmake --build ${build.dir} --target install_docs
 }
 
+if {${subport} in [list "${name}-qtwebengine" "${name}-qtwebengine-docs"]} {
+    PortGroup                       metal 1.0
+
+    # the qt6-qtwebengine release is decoupled from the general Qt6 release schedule
+    version                         6.140.0
+    distname                        qtwebengine-everywhere-src-${version}
+    master_sites                    https://download.qt.io/official_releases/qtwebengine/6.140/${version}/src/
+
+    compiler.cxx_standard           2020
+    compiler.blacklist-append       {clang < 1700}
+
+    configure.env-append            PYTHON3_PATH=${frameworks_dir}/Python.framework/Versions/${python_branch}/bin
+
+    # in ${worksrcpath}, `${qt6.dir}/bin/qt-configure-module . -help` and `${qt6.dir}/bin/qt-configure-module . -list-features`
+    # it is not clear why, but icu and ffmpeg support must be added manually
+    # native-spellchecker support is off by default
+    # support for proprietary codecs could by added via `-webengine-proprietary-codecs`
+    configure.args-append           -webengine-native-spellchecker
+
+    # Attempt to limit the resources for building QtWebEngine.
+    # See: https://trac.macports.org/ticket/73057
+    build.mem_per_job               2048
+    build.env-append                NINJAJOBS=${build.jobs} \
+                                    NINJAFLAGS=-j${build.jobs}
+
+    # avoid
+    #     xcode-select: error: tool 'xcodebuild' requires Xcode, but active developer
+    #     directory '/Library/Developer/CommandLineTools' is a command line tools
+    #     instance
+    use_xcode                       yes
+
+    # Fix build with Xcode 26, metal and metallib have moved
+    # see: https://trac.macports.org/ticket/73037
+    patchfiles-append               patch-qtwebengine-metal-toolchain.diff
+}
+
+subport ${name}-qtwebengine {
+    # manually install icudtl.dat
+    post-destroot {
+        xinstall -m 0644 ${worksrcpath}/src/3rdparty/chromium/third_party/icu/common/icudtl.dat \
+                         ${destroot}${qt6.dir}/lib/QtWebEngineCore.framework/Resources/
+    }
+}
+
 ###############################################################################
 # Applies to allmost all modules
 ###############################################################################
-if { ${subport} ne "${name}" && ${subport} ne "${name}-qtbase" && ${subport} ne "${name}-qtbase-docs" } {
+
+if {${subport} ne "${name}" && ${subport} ne "${name}-qtbase" && ${subport} ne "${name}-qtbase-docs"} {
     # attempting to match module configure instructions from here: https://www.qt.io/blog/qt-6-build-system
     configure.cmd                   ${qt6.dir}/bin/qt-configure-module
     configure.dir                   ${workpath}/build
@@ -1346,7 +1688,7 @@ if { ${subport} ne "${name}" && ${subport} ne "${name}-qtbase" && ${subport} ne 
 
     destroot.target
 
-    if { [lindex [split ${subport} -] end] ne "docs" } {
+    if {[lindex [split ${subport} -] end] ne "docs"} {
         build.target
         destroot.cmd               cmake --install ${build.dir}
     } else {
@@ -1354,11 +1696,37 @@ if { ${subport} ne "${name}" && ${subport} ne "${name}-qtbase" && ${subport} ne 
         destroot.cmd               cmake --build ${build.dir} --target install_docs
     }
 
-    if { [variant_exists examples] } {
+    if {[variant_exists examples]} {
         configure.post_args-append  -DQT_BUILD_EXAMPLES=[expr {[variant_isset examples] ? ON : OFF}]
     }
-    if { [variant_exists tests] } {
+    if {[variant_exists tests]} {
         configure.post_args-append  -DQT_BUILD_TESTS=[expr {[variant_isset tests] ? ON : OFF}]
+    }
+
+    if {${qt6_legacy}} {
+        post-extract {
+            system -W ${workpath} "chmod 775 ${worksrcpath}"
+        }
+
+        # Same compiler setup as qtbase; GL from Mesa for consumers of Qt6::Gui
+        set qt6_legacy_flags        "-isystem${prefix}/include/LegacySupport\
+ -F/System/Library/Frameworks/ApplicationServices.framework/Frameworks\
+ -F/System/Library/Frameworks/CoreServices.framework/Frameworks"
+        set qt6_legacy_ldflags      "-L${prefix}/lib -lMacportsLegacySupport"
+        # cxx_standard >= 2011 selects macports-libstdc++, for which portconfigure adds this below darwin 13;
+        # the explicit CMAKE_CXX_FLAGS (and, for qtbase, the cleared cxx_stdlib) bypass that
+        set qt6_legacy_cxxflags     "${qt6_legacy_flags} -D_GLIBCXX_USE_CXX11_ABI=0"
+
+        configure.post_args-append  "-DCMAKE_C_FLAGS=\"${qt6_legacy_flags}\"" \
+                                    "-DCMAKE_CXX_FLAGS=\"${qt6_legacy_cxxflags}\"" \
+                                    "-DCMAKE_OBJC_FLAGS=\"${qt6_legacy_flags}\"" \
+                                    "-DCMAKE_OBJCXX_FLAGS=\"${qt6_legacy_cxxflags} -std=gnu++17 -fobjc-call-cxx-cdtors -fno-optimize-sibling-calls\"" \
+                                    "-DCMAKE_EXE_LINKER_FLAGS=\"${qt6_legacy_ldflags}\"" \
+                                    "-DCMAKE_SHARED_LINKER_FLAGS=\"${qt6_legacy_ldflags}\"" \
+                                    "-DCMAKE_MODULE_LINKER_FLAGS=\"${qt6_legacy_ldflags}\"" \
+                                    -DQT_NO_APPLE_SDK_AND_XCODE_CHECK=ON \
+                                    -DOPENGL_gl_LIBRARY=${prefix}/lib/libGL.dylib \
+                                    -DOPENGL_INCLUDE_DIR=${prefix}/include
     }
 }
 
@@ -1366,13 +1734,14 @@ if { ${subport} ne "${name}" && ${subport} ne "${name}-qtbase" && ${subport} ne 
 # Applies to all subports except ${name}
 #     this code may depend on the subport specific code (e.g., configure.cc)
 ###############################################################################
+
 depends_build-append                path:bin/cmake:cmake \
                                     port:ninja \
-                                    port:pkgconfig
+                                    path:bin/pkg-config:pkgconfig
 
-# because CPATH is set, pkgconfig does not include ${prefix}/lib and ${prefix}/include even when requested
-# this means that files in ${prefix}/lib and ${prefix}/include are the *last* to be found
-# this causes problems when there are files in ${worksrpath} that are unintentionally found instead
+# Because CPATH is set, pkgconfig does not include ${prefix}/lib and ${prefix}/include even when requested.
+# This means that files in ${prefix}/lib and ${prefix}/include are the *last* to be found.
+# This causes problems when there are files in ${worksrpath} that are unintentionally found instead.
 configure.env-append                PKG_CONFIG_ALLOW_SYSTEM_CFLAGS=1 \
                                     PKG_CONFIG_ALLOW_SYSTEM_LIBS=1
 build.env-append                    PKG_CONFIG_ALLOW_SYSTEM_CFLAGS=1 \
@@ -1440,7 +1809,7 @@ post-destroot {
 
     # put configuration files in places they will be found automatically
     set qt_libs_dir ${qt6.dir}/lib
-    if { ${qt_libs_dir} ne "${prefix}/lib" } {
+    if {${qt_libs_dir} ne "${prefix}/lib"} {
 
         # put link to pkgconfig files in place where pkgconfig will find it
         xinstall -d -m 0755 ${destroot}${prefix}/lib/pkgconfig
@@ -1461,7 +1830,7 @@ subport ${name} {
 
     description                     Qt Tool Kit ${qt_major}
     long_description                Qt Tool Kit: A cross-platform framework \
-                                    (headers, data, and libraries) for writing \
+                                    (headers, data and libraries) for writing \
                                     cross-platform GUI-based applications.
 
     master_sites
@@ -1488,7 +1857,7 @@ subport ${name} {
     }
 
     foreach {module module_info} [array get modules] {
-        if { [lindex ${module_info} 5] eq "" } {
+        if {[lindex ${module_info} 5] eq ""} {
             depends_run-append      port:${name}-${module}
         }
     }

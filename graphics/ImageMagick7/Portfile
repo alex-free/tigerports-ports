@@ -8,11 +8,10 @@ PortGroup           legacysupport 1.1
 legacysupport.newest_darwin_requires_legacy 10
 
 name                ImageMagick7
-version             7.1.2-36
+version             7.1.2-37
 revision            0
 categories          graphics devel
-maintainers         {@Dave-Allured noaa.gov:dave.allured} \
-                    openmaintainer
+maintainers         nomaintainer
 license             Apache-2
 
 description         Tools and libraries to manipulate images in many formats
@@ -48,9 +47,9 @@ master_sites        ${homepage}/archive/ \
 distname            ImageMagick-${version}
 
 use_7z              yes
-checksums           rmd160  1732f2b5578360a20e66b2fd023134d983ea5006 \
-                    sha256  a954685c1272e629cae8c546338309430851fee0878a7c3d7b9eaa5f6efb495c \
-                    size    10307402
+checksums           rmd160  ceb1c8e58e59013c8e191bd76528d6864b5d6797 \
+                    sha256  bdb5489e5bcdf75945185ceed6b856762580020bf48db4590a8716330727d2c4 \
+                    size    10393797
 
 depends_lib-append  port:bzip2 \
                     port:djvulibre \

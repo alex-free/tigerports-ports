@@ -5,24 +5,20 @@ PortGroup           cargo   1.0
 PortGroup           github  1.0
 
 github.setup        mgdm htmlq 0.4.0 v
-github.tarball_from archive
 revision            0
-
-description         Like jq, but for HTML.
-
-long_description    ${description} Uses CSS selectors to extract bits content \
-                    from HTML files.
-
 categories          textproc www
 installs_libs       no
 license             MIT
 maintainers         {gmail.com:herby.gillot @herbygillot} \
                     openmaintainer
-
+description         Like jq, but for HTML
+long_description    {*}${description}. Uses CSS selectors to extract bits content \
+                    from HTML files.
 checksums           ${distname}${extract.suffix} \
                     rmd160  644e424123435bd3b8a0bfceabaa13e7ed65fa03 \
                     sha256  c2954c0fcb3ada664b14834646aa0a2c4268683cc51fd60d47a71a9f7e77d4b9 \
                     size    13030
+github.tarball_from archive
 
 destroot {
     xinstall -m 0755 \

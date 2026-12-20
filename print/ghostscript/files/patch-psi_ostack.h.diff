@@ -1,4 +1,4 @@
---- psi/ostack.h.orig
+--- psi/ostack.h
 +++ psi/ostack.h
 @@ -18,6 +18,8 @@
  #ifndef ostack_INCLUDED

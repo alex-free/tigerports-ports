@@ -1,0 +1,169 @@
+# -*- coding: utf-8; mode: tcl; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*- vim:fenc=utf-8:ft=tcl:et:sw=4:ts=4:sts=4
+
+PortSystem          1.0
+PortGroup           github 1.0
+PortGroup           openssl 1.0
+
+openssl.branch      3
+
+github.setup        nodecode-ai nodecode 0.1.22 v
+revision            0
+set nodecode_commit e25449a
+categories          llm devel
+universal_variant   no
+installs_libs       no
+license             MIT
+maintainers         {@ThomShark} openmaintainer
+
+description         Self-modifying AI coding agent CLI written in Common Lisp
+long_description    Nodecode is an open-source AI coding agent written in \
+                    Common Lisp (SBCL). It runs locally as a single persistent \
+                    process with terminal UI, MCP server support, local or \
+                    remote LLM providers, and self-extending cells.
+
+homepage            https://nodecode.ai
+github.tarball_from archive
+
+set cells_commit    01ba679bf9063cfa4999ec492bfbad69f5fc37b7
+set cells_distfile  cells-${cells_commit}${extract.suffix}
+
+master_sites-append https://github.com/nodecode-ai/cells/archive/${cells_commit}/:cells
+distfiles-append    ${cells_distfile}:cells
+
+checksums           ${distname}${extract.suffix} \
+                    rmd160  4e8962cf59cd9cc2807f0fa21f8dbaf18b8b4720 \
+                    sha256  266948236e9dfdb3dbec919671e79213375f1f0fc0a5c0993cb1522db5680619 \
+                    size    14392033 \
+                    ${cells_distfile} \
+                    rmd160  2c76a2ca4eb47694bc49b8225e2d3f5ac5610b7d \
+                    sha256  d55c5078fd88e6ba46041fb209e3695681f1030d8b4e3adf3cafb2ee81e9397c \
+                    size    18281689
+
+extract.rename      no
+
+# https://github.com/nodecode-ai/nodecode/commit/cd00b5c2c49423cf94ab8527039d1d41e02ca2da
+patchfiles          PR-656.patch
+# https://github.com/nodecode-ai/nodecode/issues/659
+patchfiles-append   patch-cells-discord-dave-32bit.diff
+
+depends_build-append \
+                    port:cl-alexandria \
+                    port:cl-base64 \
+                    port:cl-bordeaux-threads \
+                    port:cl-chipz \
+                    port:cl-clack \
+                    port:cl-dexador \
+                    port:cl-flexi-streams \
+                    port:cl-hunchentoot \
+                    port:cl-ironclad \
+                    port:cl-jpeg \
+                    port:cl-plus-ssl \
+                    port:cl-ppcre \
+                    port:cl-quri \
+                    port:cl-salza2 \
+                    port:cl-shasht \
+                    port:cl-sqlite \
+                    port:cl-usocket \
+                    port:cl-websocket-driver \
+                    path:bin/gmktemp:coreutils \
+                    path:bin/sbcl:sbcl
+
+depends_lib-append  port:sqlite3 \
+                    port:zstd
+
+use_configure       no
+use_parallel_build  no
+
+post-extract {
+    set cells_repo ${workpath}/cells-${cells_commit}
+    set fp [open ${worksrcpath}/cells/bundle.json r]
+    set bundle_data [read $fp]
+    close $fp
+
+    if {![regexp {"git"\s*:\s*"([^"]+)"} $bundle_data -> bundle_git]} {
+        return -code error "Failed to parse git URL from cells/bundle.json"
+    }
+    if {![regexp {"cells"\s*:\s*\{([^\}]+)\}} $bundle_data -> cells_block]} {
+        return -code error "Failed to parse cells map from cells/bundle.json"
+    }
+
+    foreach {_ local_rel hub_rel} [regexp -all -inline {"([^"]+)"\s*:\s*"([^"]+)"} $cells_block] {
+        set dst ${worksrcpath}/cells/${local_rel}
+        file mkdir [file dirname $dst]
+        file delete -force $dst
+        copy ${cells_repo}/${hub_rel} $dst
+        set bp [open ${dst}/.bundle w]
+        puts $bp $bundle_git
+        puts $bp $cells_commit
+        puts $bp $hub_rel
+        close $bp
+    }
+}
+
+set heap_mb [expr {${configure.build_arch} eq "ppc" ? 1536 : 8192}]
+set gnu_bin ${prefix}/libexec/gnubin
+
+build {
+    file mkdir ${workpath}/.home ${workpath}/.cache ${workpath}/.tmp
+
+    set build_env [list \
+        "HOME=${workpath}/.home" \
+        "XDG_CACHE_HOME=${workpath}/.cache" \
+        "TMPDIR=${workpath}/.tmp" \
+        "NODECODE_BUILD_COMMIT=${nodecode_commit}" \
+        "NODECODE_BUILD_MAC_OPENSSL=[openssl::install_area]"]
+
+    set sbcl_cmd [list \
+        ${prefix}/bin/sbcl \
+        --dynamic-space-size ${heap_mb} \
+        --control-stack-size 8MB \
+        --noinform --no-sysinit --no-userinit --non-interactive \
+        --eval {(require :asdf)} \
+        --eval "(setf asdf:*central-registry* (list #p\"${prefix}/share/common-lisp/system/\"))" \
+        --eval {(push (truename ".") asdf:*central-registry*)} \
+        --eval {(push (truename "cells/context/") asdf:*central-registry*)} \
+        --eval {(asdf:make :nodecode/bin :force (list "nodecode/bin"))}]
+
+    set quoted_cmd {}
+    foreach arg $sbcl_cmd {
+        lappend quoted_cmd "'${arg}'"
+    }
+    system -W ${worksrcpath} "env [join $build_env { }] [join $quoted_cmd { }]"
+
+    system -W ${worksrcpath} "${configure.cc} ${configure.cflags} [get_canonical_archflags cc] -Wall -o nodecode-launcher tools/build/launcher.c"
+    system -W ${worksrcpath} "/usr/bin/codesign --force --sign - --identifier ai.nodecode.launcher nodecode-launcher"
+
+    set stage ${workpath}/stage
+    file delete -force $stage
+    xinstall -d ${stage}/src
+    xinstall -m 0755 ${worksrcpath}/nodecode ${stage}/nodecode
+    xinstall -m 0755 ${worksrcpath}/nodecode-launcher ${stage}/nodecode-launcher
+    copy ${worksrcpath}/src ${stage}/src/src
+    copy ${worksrcpath}/cells ${stage}/src/cells
+    xinstall -m 0644 ${worksrcpath}/nodecode.asd ${stage}/src/nodecode.asd
+
+    # Shipped cells load without their test slices.
+    system "find ${stage}/src/cells -type d -name test -prune -exec rm -rf {} +"
+
+    # Precompile shipped cells beside their source.
+    system -W ${worksrcpath} "env TMPDIR=${workpath}/.tmp PATH=${gnu_bin}:\$PATH /bin/bash tools/build/compile-cells.sh ${stage}/nodecode ${stage}/src/cells ${stage}/src/fasl"
+}
+
+test.run            yes
+test {
+    set test_home ${workpath}/.test-home
+    file delete -force $test_home
+    file mkdir $test_home
+    system "env HOME=${test_home} NODECODE_HOME=${test_home} ${workpath}/stage/nodecode --version"
+}
+
+destroot {
+    set libexec_dir ${destroot}${prefix}/libexec/${name}
+    xinstall -d ${destroot}${prefix}/libexec
+    copy ${workpath}/stage ${libexec_dir}
+    ln -s ../libexec/${name}/${name} ${destroot}${prefix}/bin/${name}
+
+    set docdir ${destroot}${prefix}/share/doc/${name}
+    xinstall -d ${docdir}
+    xinstall -m 0644 -W ${worksrcpath} LICENSE NOTICE README.md ${docdir}
+}

@@ -14,8 +14,8 @@ PortGroup               meson 1.0
 set myname              mpv
 github.setup            barracuda156 power-${myname} 0.42.0.1
 name                    ${myname}
-revision                0
-# TODO: on next update remove incr revision in vapoursynth variant below.
+revision                3
+# TODO: on next update remove incr revision in vapoursynth and wayland variants.
 
 conflicts               ${myname}-devel ${myname}-legacy
 categories              multimedia
@@ -124,11 +124,27 @@ if {${os.platform} eq "darwin" && ${os.major} >= 18} {
 
 patch.pre_args-replace  -p0 -p1
 
-# Attempt to fix full screen on 10.5, untested, as of now.
+# Experimental legacy fixed function GL, selected by --vo=gl1.
+# Picked as a fallback when gpu/gpu-next are not supported, before sdl.
+patchfiles-append       0001-vo_gl1-add-fixed-function-OpenGL-1.x-output-for-GPUs.patch
+
+# zimg works but slower, being scalar-only; not used on gpu/gpu-next vos.
+patchfiles-append       0002-video-sws_utils-don-t-prefer-zimg-on-PowerPC.patch
+
+# Fix legacy gl vo for newer Nvidia:
+patchfiles-append       0003-vo_gl1-fix-the-planar-path-on-NVIDIA-white-screen.patch
+
+# Do not open a video extending beyond screen area.
+patchfiles-append       0004-vo_gpu-cocoa-fit-the-window-into-the-visible-screen-.patch
+
+# Dual-GPU MacBook Pro: survive the NSScreen swap on GPU switch.
+patchfiles-append       0005-cocoa-retain-and-refresh-current-screen.patch
+
+# Fix full screen on 10.5.
 if {${os.platform} eq "darwin" && ${os.major} < 10} {
     incr revision
 
-    patchfiles-append   vo_gpu-cocoa-don-t-call-NSWindow-setStyleMask-on-10..patch
+    patchfiles-append   vo_gpu-cocoa-don-t-call-NSWindow-setStyleMask-on-10.5.patch
 }
 
 if {[string match *gcc* ${configure.compiler}]} {
@@ -409,12 +425,6 @@ variant opengl description "Enable OpenGL output support. Both the CoreVideo and
                             -Dgl-cocoa=enabled
 
     configure.args-delete   -Dplain-gl=disabled
-
-    if {[variant_isset x11]} {
-        depends_lib-append      port:mesa
-        configure.args-replace  -Dgl-x11=disabled \
-                                -Dgl-x11=enabled
-    }
 }
 
 variant osd description "Enable onscreen display and TrueType font support" {
@@ -456,6 +466,10 @@ variant vapoursynth description "Enable vapoursynth support" {
 }
 
 variant wayland description "Enable Wayland support" {
+    incr revision
+
+    require_active_variants libsdl2 wayland
+
     depends_build-append    port:wayland-protocols
     depends_lib-append      port:libxkbcommon \
                             port:wayland
@@ -512,11 +526,6 @@ platform powerpc {
     }
 }
 
-# ppc64 can only be built on a G5, so default to that.
-if {${os.platform} eq "darwin" && ${configure.build_arch} eq "ppc64"} {
-    default_variants-append +G5
-}
-
 # Disable +x11 by default, since it is preferable to use sdl2 with Cocoa backend.
 default_variants    +audiocd +bluray +dvd +libarchive +libmpv +opengl +osd +ytdlp
 
@@ -525,14 +534,40 @@ platform darwin {
                     +app +rubberband
 }
 
-# mpv --vo=gpu-next --vd=libvpx-vp9, etc.
-notes "
-Currently all VOs work, at least on Nvidia on 10.6 ppc:\
-gpu, gpu-next, sdl. The fastest is likely to be gpu-next, but it is more experimental.\
-Default one is gpu; for others, use command-line args.
+# ppc64 can only be built on a G5, so default to that.
+if {${os.platform} eq "darwin" && ${configure.build_arch} eq "ppc64"} {
+    default_variants-append +G5
+}
 
-Notice that video playback via SDL2 Cocoa backend may not work with ATI GPUs.\
-If you have an ATI GPU and get video output failure, consider using X11-\
-or wayland-based version of mpv. Also notice that specifically 10.6.8 A5 image\
-needs libsdl2 with +oldapi variant.
+if {[variant_isset wayland] && [variant_isset opengl]} {
+    depends_lib-append      port:mesa
+    require_active_variants mesa wayland
+    configure.args-replace  -Degl=disabled -Degl=enabled \
+                            -Degl-wayland=disabled -Degl-wayland=enabled
+
+    # Program received signal EXC_BAD_ACCESS, Could not access memory.
+    # Reason: KERN_PROTECTION_FAILURE at address: 0x00000048
+    # 0x02af6308 in std::ctype<wchar_t>::do_is ()
+    notes "
+        You may need to run mpv from command line as `DYLD_LIBRARY_PATH=/opt/local/lib/libgcc mpv`.
+    "
+}
+
+if {[variant_isset x11] && [variant_isset opengl]} {
+    depends_lib-append      port:mesa
+    configure.args-replace  -Dgl-x11=disabled -Dgl-x11=enabled
+}
+
+# Use command-line args to control options: mpv --vo=gpu-next --vd=libvpx-vp9, etc.
+# gpu-next performance is inconsistent: based on some tests, it may drop more frames at certain resolutions,
+# --opengl-swapinterval=0 works around that.
+# On older GPUs (PowerBook 12, MacMini) mpv falls back to sdl vo.
+# With gpu/gpu-next there is a minor initial delay before playback starts, that is expected (it needs to compile shaders).
+notes-append "
+----------
+Currently all VOs work, at least on more recent GPUs on 10.6 ppc:\
+gpu, gpu-next, sdl, wlshm. The newest vo is gpu-next, but it is experimental.\
+Default one is gpu; for others, use command-line args.
+gpu-next may behave better with `--opengl-swapinterval=0`.
+----------
 "

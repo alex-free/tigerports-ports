@@ -1,4 +1,4 @@
---- dbd/apr_dbd_mysql.c.orig	2026-08-13 17:04:48
+--- dbd/apr_dbd_mysql.c	2026-08-13 17:04:48
 +++ dbd/apr_dbd_mysql.c	2026-08-13 17:13:57
 @@ -713,10 +713,20 @@
                                        int random, MYSQL_BIND *bind)

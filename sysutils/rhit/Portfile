@@ -5,31 +5,26 @@ PortGroup           cargo   1.0
 PortGroup           github  1.0
 
 github.setup        Canop rhit 2.1.0 v
-github.tarball_from archive
 revision            0
-
-homepage            https://dystroy.org/rhit
-
-description         A nginx log explorer
-
-long_description    \
-    ${name} reads your nginx log files in their standard location(even \
-    gzipped), does some analysis and tells you about it in pretty tables \
-    in your console, storing and polluting nothing.  It lets you filter hits \
-    by dates, status, referers or paths, and does trend analysis.  And it's \
-    fast enough (about one second per million lines) so you can iteratively \
-    try queries to build your insight.
-
 categories          sysutils
 installs_libs       no
 license             MIT
 maintainers         {gmail.com:herby.gillot @herbygillot} \
                     openmaintainer
-
+homepage            https://dystroy.org/rhit
+description         A nginx log explorer
+long_description    \
+    ${name} reads your nginx log files in their standard location(even \
+    gzipped), does some analysis and tells you about it in pretty tables \
+    in your console, storing and polluting nothing. It lets you filter hits \
+    by dates, status, referers or paths, and does trend analysis. And it’s \
+    fast enough (about one second per million lines) so you can iteratively \
+    try queries to build your insight.
 checksums           ${distname}${extract.suffix} \
                     rmd160  d0867a353b5bff4bd9b1a6d05a76628ddf74ff8c \
                     sha256  8142e59412b84459f578ea64f130fe4dfc9766a58efd5ce5b02189f3e77b98f1 \
                     size    4883800
+github.tarball_from archive
 
 destroot {
     xinstall -m 0755 \

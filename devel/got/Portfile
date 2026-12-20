@@ -7,15 +7,15 @@ PortGroup           legacysupport 1.1
 legacysupport.newest_darwin_requires_legacy 16
 
 name                got
-version             0.131
+version             0.133
 revision            0
 distname            ${name}-portable-${version}
 categories          devel
 license             ISC
 maintainers         {@artkiver gmail.com:artkiver} openmaintainer
-description         Game of Trees (Got)
-long_description    Game of Trees is a version control system which \
-                    prioritizes ease of use and simplicity over flexibility. \
+description         Game of Trees
+long_description    {*}${description} (Got) is a version control system \
+                    which prioritizes ease of use and simplicity over flexibility. \
                     Got uses Git repositories to store versioned data. \
                     Git can be used for any functionality which has \
                     not yet been implemented in Got. It will always be \
@@ -28,9 +28,9 @@ homepage            https://gameoftrees.org
 # Leaving the above FreeBSD mirror comment for the time being, to make sure
 # that all is well with GitHub Actions Continuous Integration checks.
 master_sites        https://xteddy.org/mirror/got-portable/
-checksums           rmd160  77d326ec4be52fb9a9e0ec9f8c77fbd9ea4ad591 \
-                    sha256  7c0cde4201feaa398d1e9bf8a8bb697bb39b2dfba05a317d9fae20f1b19b51f1 \
-                    size    1746135
+checksums           rmd160  921dd0a121aad154ee8ed6edcc9ca1a0939a383b \
+                    sha256  510dfeeaba4558253eadf313a48285da3ecc3cceaa5ac2ad28089d13da422f0c \
+                    size    1766730
 
 # error: implicit declaration of function 'stravis' is invalid in C99 [-Werror,-Wimplicit-function-declaration]
 # https://trac.macports.org/ticket/71820
@@ -43,8 +43,8 @@ if {${os.platform} eq "darwin" && ${os.major} < 22} {
                         port:autoconf \
                         port:automake
 }
-# memset_s() is not available on macOS <10.9, so
-# emulate it with volatile memset().
+# memset_s() is not available on macOS < 10.9,
+# so emulate it with volatile memset().
 if {${os.platform} eq "darwin" && ${os.major} < 13} {
     patchfiles-append   patch-use-volatile-memset.diff
 }
