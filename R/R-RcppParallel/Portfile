@@ -3,7 +3,7 @@
 PortSystem          1.0
 PortGroup           R 1.0
 
-R.setup             cran RcppCore RcppParallel 6.2.0
+R.setup             cran RcppCore RcppParallel 6.2.2
 revision            0
 categories-append   devel
 maintainers         {@barracuda156 macos-powerpc.org:barracuda} openmaintainer
@@ -11,9 +11,9 @@ license             GPL-3+
 description         High level functions for parallel programming with Rcpp
 long_description    {*}${description}
 homepage            https://rcppcore.github.io/RcppParallel
-checksums           rmd160  b438d2d3da21117d16d0062bdad1cd578fc75ca1 \
-                    sha256  3b6eaf73a696059552186292c79233916267f8e2b5c9a309519391d16c5a8bbe \
-                    size    760608
+checksums           rmd160  df074e75bafa3c5c880dae588caa50f8e8e18459 \
+                    sha256  652c01fe42bbd796cfd8e9e66cbaf69df08f3081e5d84f393a80d747ef7118bc \
+                    size    764281
 
 # Use our standalone OneTBB instead of the bundled one,
 # which does not work correctly in some instances.
@@ -25,7 +25,8 @@ build.env-append    TBB_INC=${prefix}/libexec/onetbb/include \
 
 depends_test-append port:R-knitr \
                     port:R-Rcpp \
-                    port:R-rmarkdown
+                    port:R-rmarkdown \
+                    port:R-RUnit
 
 test.run            yes
 test.env-append     TBB_INC=${prefix}/libexec/onetbb/include \

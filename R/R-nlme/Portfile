@@ -6,7 +6,7 @@ PortGroup           R 1.0
 R.recommended       yes
 
 # This is a recommended package. Keep it CRAN-sourced.
-R.setup             cran r-project nlme 3.1-169
+R.setup             cran r-project nlme 3.1-173
 revision            0
 categories-append   math economics
 maintainers         {@barracuda156 macos-powerpc.org:barracuda} openmaintainer
@@ -14,16 +14,15 @@ license             GPL-2+
 description         Fit and compare Gaussian linear and nonlinear mixed-effects models
 long_description    {*}${description}. Recommended package.
 homepage-append     https://svn.r-project.org/R-packages/trunk/nlme
-checksums           rmd160  c8b4fccb664931549479ebd5258791613ad18deb \
-                    sha256  51b92f1b543d2eb5915478965dab05a9094e1675a160138d49963eb3a0e7fdb8 \
-                    size    842715
+checksums           rmd160  66f5f2994aa4f15d39b5eff4410e4137e7d20f9d \
+                    sha256  e3f1c40f28c5344c21238360ceb5fdd006253c6e95e59d1a02a244f0fd0c7827 \
+                    size    866023
 
 # Notice that recommended packages must have all hard dependencies set explicitly.
 depends_lib-append  port:R-lattice
 
 compilers.setup     require_fortran
 
-depends_test-append port:R-MASS \
-                    port:R-SASmixed
+depends_test-append port:R-MASS
 
 test.run            yes

@@ -3,7 +3,7 @@
 PortSystem          1.0
 PortGroup           R 1.0
 
-R.setup             cran RcppCore RcppArmadillo 15.4.2-1
+R.setup             cran RcppCore RcppArmadillo 15.8.0-1
 revision            0
 categories-append   math
 maintainers         {@barracuda156 macos-powerpc.org:barracuda} openmaintainer
@@ -11,9 +11,9 @@ license             GPL-2+
 description         Rcpp integration for the Armadillo Templated Linear Algebra Library
 long_description    {*}${description}
 homepage            https://dirk.eddelbuettel.com/code/rcpp.armadillo.html
-checksums           rmd160  81f656da386c9d35abb353ae81bfdad2ba895973 \
-                    sha256  141c8da25f1e8ff1771b0a1b68d65fbdd821b6061cdd9504ff446ee65f70b801 \
-                    size    1093518
+checksums           rmd160  e61a8b7dc075ef4da2edcc08494ec4529cf18873 \
+                    sha256  24631f8898eaa18c207b78a39249a1112fadf2ccb643a7d45334fe769eac2bd7 \
+                    size    1103814
 
 depends_lib-append  port:R-Rcpp
 

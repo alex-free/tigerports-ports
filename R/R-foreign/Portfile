@@ -6,15 +6,15 @@ PortGroup           R 1.0
 R.recommended       yes
 
 # This is a recommended package. Keep it CRAN-sourced.
-R.setup             cran r-project foreign 0.8-91
-revision            1
+R.setup             cran r-project foreign 0.8-92
+revision            0
 maintainers         {@barracuda156 macos-powerpc.org:barracuda} openmaintainer
 license             GPL-2+
 description         Read and write data in other statistical software formats
 long_description    {*}${description}. Recommended package.
 homepage-append     https://svn.r-project.org/R-packages/trunk/foreign
-checksums           rmd160  4c5d3e7ec83bcb6606958b4c9b4a92ffdbde913c \
-                    sha256  fdf6c2c6077659a7dc069e58528d3c7cd93b6571c708d98994565386afce5298 \
-                    size    366215
+checksums           rmd160  4319c2c7e9c8fa2665aa7b476a5267de3699f386 \
+                    sha256  9f5742908755a90681766a68c5cd6a914b777edff7df04eda36615fc0f103cf8 \
+                    size    366466
 
 test.run            yes
